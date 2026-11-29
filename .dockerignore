@@ -1,0 +1,13 @@
+# Keep the build context small & reproducible. package-lock.json is NOT
+# ignored (needed for `npm ci`).
+node_modules
+dist
+build
+npm-debug.log*
+.env
+.env.*
+.git
+.gitignore
+Dockerfile
+.dockerignore
+*.md

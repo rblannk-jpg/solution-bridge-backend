@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Team &amp; Testimonials | SolutionBridge Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <%- include('partials/cms-styles') %>
+</head>
+
+<body>
+    <%- include('partials/admin-nav', { activeNav: 'cms-people', fluid: false }) %>
+
+    <main class="container pb-5">
+        <div class="dashboard-header">
+            <div>
+                <h1 class="h2 fw-bold mb-1">Team Members &amp; Testimonials</h1>
+                <p class="text-secondary small mb-0">Control the leadership team on <code>/teams</code> and client testimonials on the Home page</p>
+            </div>
+        </div>
+
+        <!-- ── Team Members ──────────────────────────────────────────── -->
+        <div class="cms-card">
+            <div class="cms-card-title">
+                <span><i class="fa-solid fa-users me-2 text-primary"></i>Team Members</span>
+                <button type="button" class="btn btn-sm btn-brand-admin" id="newTeamBtn">
+                    <i class="fa-solid fa-plus me-1"></i> Add Team Member
+                </button>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 90px;">Order</th>
+                            <th>Member</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th class="text-end" style="width: 140px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="teamTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ── Testimonials ──────────────────────────────────────────── -->
+        <div class="cms-card">
+            <div class="cms-card-title">
+                <span><i class="fa-solid fa-quote-left me-2 text-primary"></i>Client Testimonials</span>
+                <button type="button" class="btn btn-sm btn-brand-admin" id="newTestimonialBtn">
+                    <i class="fa-solid fa-plus me-1"></i> Add Testimonial
+                </button>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 90px;">Order</th>
+                            <th>Client</th>
+                            <th>Quote &amp; Rating</th>
+                            <th>Status</th>
+                            <th class="text-end" style="width: 140px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="testimonialsTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Team Modal -->
+    <div class="modal fade" id="teamModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content border-0 rounded-4 shadow">
+                <div class="modal-header border-bottom">
+                    <h5 class="modal-title fw-bold" id="teamModalTitle">Add Team Member</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="teamForm">
+                    <div class="modal-body">
+                        <input type="hidden" id="teamId">
+                        <div class="row g-3">
+                            <div class="col-md-6"><label class="form-label" for="teamName">Name</label><input type="text" class="form-control" id="teamName" required></div>
+                            <div class="col-md-6"><label class="form-label" for="teamRole">Role</label><input type="text" class="form-control" id="teamRole" required></div>
+                            <div class="col-12"><label class="form-label" for="teamDesc">Bio / Description</label><textarea class="form-control" id="teamDesc" rows="3" required></textarea></div>
+                            <div class="col-12">
+                                <label class="form-label" for="teamImageUrl">Photo URL</label>
+                                <div class="d-flex gap-2 align-items-center">
+                                    <div class="img-preview-box bg-light"><img id="teamImgPrev" src="" alt="Member"></div>
+                                    <input type="text" class="form-control" id="teamImageUrl" required>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" onclick="openMediaPicker('teamImageUrl', 'teamImgPrev')"><i class="fa-solid fa-images me-1"></i>Media</button>
+                                </div>
+                            </div>
+                            <div class="col-md-4"><label class="form-label" for="teamFb">Facebook URL</label><input type="text" class="form-control" id="teamFb"></div>
+                            <div class="col-md-4"><label class="form-label" for="teamTw">X / Twitter URL</label><input type="text" class="form-control" id="teamTw"></div>
+                            <div class="col-md-4"><label class="form-label" for="teamLi">LinkedIn URL</label><input type="text" class="form-control" id="teamLi"></div>
+                            <div class="col-12">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="teamActive" checked>
+                                    <label class="form-check-label small fw-semibold" for="teamActive">Active</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-brand-admin">Save Member</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Testimonial Modal -->
+    <div class="modal fade" id="testimonialModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content border-0 rounded-4 shadow">
+                <div class="modal-header border-bottom">
+                    <h5 class="modal-title fw-bold" id="testimonialModalTitle">Add Testimonial</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="testimonialForm">
+                    <div class="modal-body">
+                        <input type="hidden" id="testId">
+                        <div class="row g-3">
+                            <div class="col-md-5"><label class="form-label" for="testName">Client Name</label><input type="text" class="form-control" id="testName" required></div>
+                            <div class="col-md-5"><label class="form-label" for="testRole">Role / Company</label><input type="text" class="form-control" id="testRole" required></div>
+                            <div class="col-md-2">
+                                <label class="form-label" for="testRating">Rating</label>
+                                <select class="form-select" id="testRating">
+                                    <option value="5">5 ★</option>
+                                    <option value="4">4 ★</option>
+                                    <option value="3">3 ★</option>
+                                    <option value="2">2 ★</option>
+                                    <option value="1">1 ★</option>
+                                </select>
+                            </div>
+                            <div class="col-12"><label class="form-label" for="testQuote">Quote</label><textarea class="form-control" id="testQuote" rows="3" required></textarea></div>
+                            <div class="col-12">
+                                <label class="form-label" for="testAvatarUrl">Avatar URL</label>
+                                <div class="d-flex gap-2 align-items-center">
+                                    <div class="img-preview-box bg-light"><img id="testAvatarPrev" src="" alt="Avatar"></div>
+                                    <input type="text" class="form-control" id="testAvatarUrl" required>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" onclick="openMediaPicker('testAvatarUrl', 'testAvatarPrev')"><i class="fa-solid fa-images me-1"></i>Media</button>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="testActive" checked>
+                                    <label class="form-check-label small fw-semibold" for="testActive">Active</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-brand-admin">Save Testimonial</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toastContainer" role="status" aria-live="polite" aria-atomic="true"></div>
+    <%- include('partials/media-picker') %>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        (function () {
+            let team = <%- JSON.stringify(team).replace(/</g, '\\u003c') %>;
+            let testimonials = <%- JSON.stringify(testimonials).replace(/</g, '\\u003c') %>;
+
+            function esc(v) {
+                return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            }
+            function showToast(msg, type = 'success') {
+                const el = document.createElement('div');
+                el.className = `toast cms-toast align-items-center text-white border-0 show mb-2 bg-${type === 'error' ? 'danger' : 'success'}`;
+                el.innerHTML = `<div class="d-flex"><div class="toast-body fw-semibold">${esc(msg)}</div><button type="button" class="btn-close btn-close-white me-2 m-auto" aria-label="Close notification" onclick="this.closest('.toast').remove()"></button></div>`;
+                document.getElementById('toastContainer').appendChild(el);
+                setTimeout(() => el.remove(), 3500);
+            }
+
+            document.getElementById('teamImageUrl').addEventListener('input', (e) => { document.getElementById('teamImgPrev').src = e.target.value; });
+            document.getElementById('testAvatarUrl').addEventListener('input', (e) => { document.getElementById('testAvatarPrev').src = e.target.value; });
+
+            // ── Team ──
+            function renderTeam() {
+                document.getElementById('teamTableBody').innerHTML = team.map((m, idx) => `
+                    <tr>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <button type="button" class="btn btn-outline-secondary" aria-label="Move team member ${esc(m.name)} up" ${idx === 0 ? 'disabled' : ''} onclick="moveTeam(${idx}, -1)"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
+                                <button type="button" class="btn btn-outline-secondary" aria-label="Move team member ${esc(m.name)} down" ${idx === team.length - 1 ? 'disabled' : ''} onclick="moveTeam(${idx}, 1)"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="img-preview-box bg-light"><img src="${esc(m.imageUrl)}" alt="${esc(m.name)}"></div>
+                                <div>
+                                    <div class="fw-bold">${esc(m.name)}</div>
+                                    <div class="small text-secondary">${esc(m.description)}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>${esc(m.role)}</td>
+                        <td><span class="badge ${m.isActive ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'}">${m.isActive ? 'Active' : 'Inactive'}</span></td>
+                        <td class="text-end">
+                            <button type="button" class="btn btn-sm btn-outline-primary me-1" aria-label="Edit team member ${esc(m.name)}" onclick="editTeam(${m.id})"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
+                            <button type="button" class="btn btn-sm btn-outline-danger" aria-label="Delete team member ${esc(m.name)}" onclick="deleteTeam(${m.id})"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+            function openTeamModal(m) {
+                document.getElementById('teamModalTitle').textContent = m ? 'Edit Team Member' : 'Add Team Member';
+                document.getElementById('teamId').value = m ? m.id : '';
+                document.getElementById('teamName').value = m ? m.name : '';
+                document.getElementById('teamRole').value = m ? m.role : '';
+                document.getElementById('teamDesc').value = m ? m.description : '';
+                document.getElementById('teamImageUrl').value = m ? m.imageUrl : '/assets/images/team/team1.jpg';
+                document.getElementById('teamImgPrev').src = m ? m.imageUrl : '/assets/images/team/team1.jpg';
+                document.getElementById('teamFb').value = m?.facebookUrl || '';
+                document.getElementById('teamTw').value = m?.twitterUrl || '';
+                document.getElementById('teamLi').value = m?.linkedinUrl || '';
+                document.getElementById('teamActive').checked = m ? Boolean(m.isActive) : true;
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('teamModal')).show();
+            }
+            document.getElementById('newTeamBtn').addEventListener('click', () => openTeamModal(null));
+            window.editTeam = (id) => { const m = team.find((x) => x.id === id); if (m) openTeamModal(m); };
+
+            document.getElementById('teamForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const id = document.getElementById('teamId').value;
+                const payload = {
+                    name: document.getElementById('teamName').value.trim(),
+                    role: document.getElementById('teamRole').value.trim(),
+                    description: document.getElementById('teamDesc').value.trim(),
+                    imageUrl: document.getElementById('teamImageUrl').value.trim(),
+                    facebookUrl: document.getElementById('teamFb').value.trim() || null,
+                    twitterUrl: document.getElementById('teamTw').value.trim() || null,
+                    linkedinUrl: document.getElementById('teamLi').value.trim() || null,
+                    isActive: document.getElementById('teamActive').checked,
+                };
+                const res = await fetch(id ? `/admin/api/cms/team/${id}` : '/admin/api/cms/team', {
+                    method: id ? 'PUT' : 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                });
+                const json = await res.json().catch(() => ({}));
+                if (res.ok && json.success) {
+                    team = id ? team.map((x) => (x.id === Number(id) ? json.data : x)) : [...team, json.data];
+                    renderTeam();
+                    bootstrap.Modal.getOrCreateInstance(document.getElementById('teamModal')).hide();
+                    showToast('Team member saved!');
+                } else {
+                    showToast(json?.error?.message || 'Failed to save member', 'error');
+                }
+            });
+            window.deleteTeam = async (id) => {
+                if (!confirm('Delete this team member?')) return;
+                const res = await fetch(`/admin/api/cms/team/${id}`, { method: 'DELETE' });
+                if (res.ok) { team = team.filter((x) => x.id !== id); renderTeam(); showToast('Member deleted'); }
+            };
+            window.moveTeam = async (idx, dir) => {
+                const t = idx + dir;
+                if (t < 0 || t >= team.length) return;
+                const copy = [...team];
+                [copy[idx], copy[t]] = [copy[t], copy[idx]];
+                const res = await fetch('/admin/api/cms/team/reorder', {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ids: copy.map((x) => x.id) }),
+                });
+                const json = await res.json().catch(() => ({}));
+                if (res.ok && json.success) { team = json.data; renderTeam(); showToast('Team reordered'); }
+            };
+
+            // ── Testimonials ──
+            function renderTestimonials() {
+                document.getElementById('testimonialsTableBody').innerHTML = testimonials.map((t, idx) => `
+                    <tr>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <button type="button" class="btn btn-outline-secondary" aria-label="Move testimonial by ${esc(t.name)} up" ${idx === 0 ? 'disabled' : ''} onclick="moveTestimonial(${idx}, -1)"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
+                                <button type="button" class="btn btn-outline-secondary" aria-label="Move testimonial by ${esc(t.name)} down" ${idx === testimonials.length - 1 ? 'disabled' : ''} onclick="moveTestimonial(${idx}, 1)"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="img-preview-box bg-light"><img src="${esc(t.avatarUrl)}" alt="${esc(t.name)}"></div>
+                                <div>
+                                    <div class="fw-bold">${esc(t.name)}</div>
+                                    <div class="small text-secondary">${esc(t.role)}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="small mb-1 text-warning">${'★'.repeat(t.rating || 5)}</div>
+                            <div class="small text-secondary">“${esc(t.quote)}”</div>
+                        </td>
+                        <td><span class="badge ${t.isActive ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'}">${t.isActive ? 'Active' : 'Inactive'}</span></td>
+                        <td class="text-end">
+                            <button type="button" class="btn btn-sm btn-outline-primary me-1" aria-label="Edit testimonial by ${esc(t.name)}" onclick="editTestimonial(${t.id})"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
+                            <button type="button" class="btn btn-sm btn-outline-danger" aria-label="Delete testimonial by ${esc(t.name)}" onclick="deleteTestimonial(${t.id})"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+            function openTestimonialModal(t) {
+                document.getElementById('testimonialModalTitle').textContent = t ? 'Edit Testimonial' : 'Add Testimonial';
+                document.getElementById('testId').value = t ? t.id : '';
+                document.getElementById('testName').value = t ? t.name : '';
+                document.getElementById('testRole').value = t ? t.role : '';
+                document.getElementById('testRating').value = t ? String(t.rating) : '5';
+                document.getElementById('testQuote').value = t ? t.quote : '';
+                document.getElementById('testAvatarUrl').value = t ? t.avatarUrl : '/assets/images/clients/testimonial1.png';
+                document.getElementById('testAvatarPrev').src = t ? t.avatarUrl : '/assets/images/clients/testimonial1.png';
+                document.getElementById('testActive').checked = t ? Boolean(t.isActive) : true;
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('testimonialModal')).show();
+            }
+            document.getElementById('newTestimonialBtn').addEventListener('click', () => openTestimonialModal(null));
+            window.editTestimonial = (id) => { const t = testimonials.find((x) => x.id === id); if (t) openTestimonialModal(t); };
+
+            document.getElementById('testimonialForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const id = document.getElementById('testId').value;
+                const payload = {
+                    name: document.getElementById('testName').value.trim(),
+                    role: document.getElementById('testRole').value.trim(),
+                    rating: Number(document.getElementById('testRating').value),
+                    quote: document.getElementById('testQuote').value.trim(),
+                    avatarUrl: document.getElementById('testAvatarUrl').value.trim(),
+                    isActive: document.getElementById('testActive').checked,
+                };
+                const res = await fetch(id ? `/admin/api/cms/testimonials/${id}` : '/admin/api/cms/testimonials', {
+                    method: id ? 'PUT' : 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                });
+                const json = await res.json().catch(() => ({}));
+                if (res.ok && json.success) {
+                    testimonials = id ? testimonials.map((x) => (x.id === Number(id) ? json.data : x)) : [...testimonials, json.data];
+                    renderTestimonials();
+                    bootstrap.Modal.getOrCreateInstance(document.getElementById('testimonialModal')).hide();
+                    showToast('Testimonial saved!');
+                } else {
+                    showToast(json?.error?.message || 'Failed to save testimonial', 'error');
+                }
+            });
+            window.deleteTestimonial = async (id) => {
+                if (!confirm('Delete this testimonial?')) return;
+                const res = await fetch(`/admin/api/cms/testimonials/${id}`, { method: 'DELETE' });
+                if (res.ok) { testimonials = testimonials.filter((x) => x.id !== id); renderTestimonials(); showToast('Testimonial deleted'); }
+            };
+            window.moveTestimonial = async (idx, dir) => {
+                const t = idx + dir;
+                if (t < 0 || t >= testimonials.length) return;
+                const copy = [...testimonials];
+                [copy[idx], copy[t]] = [copy[t], copy[idx]];
+                const res = await fetch('/admin/api/cms/testimonials/reorder', {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ids: copy.map((x) => x.id) }),
+                });
+                const json = await res.json().catch(() => ({}));
+                if (res.ok && json.success) { testimonials = json.data; renderTestimonials(); showToast('Testimonials reordered'); }
+            };
+
+            renderTeam();
+            renderTestimonials();
+        })();
+    </script>
+</body>
+
+</html>

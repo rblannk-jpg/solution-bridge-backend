@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Projects &amp; Clients | SolutionBridge Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <%- include('partials/cms-styles') %>
+</head>
+
+<body>
+    <%- include('partials/admin-nav', { activeNav: 'cms-portfolio', fluid: false }) %>
+
+    <main class="container pb-5">
+        <div class="dashboard-header">
+            <div>
+                <h1 class="h2 fw-bold mb-1">Portfolio Projects &amp; Client Logos</h1>
+                <p class="text-secondary small mb-0">Manage featured projects, the Projects page gallery, and the Trusted By client marquee</p>
+            </div>
+        </div>
+
+        <!-- ── Portfolio Projects ────────────────────────────────────── -->
+        <div class="cms-card">
+            <div class="cms-card-title">
+                <span><i class="fa-solid fa-diagram-project me-2 text-primary"></i>Portfolio Projects</span>
+                <button type="button" class="btn btn-sm btn-brand-admin" id="newProjectBtn">
+                    <i class="fa-solid fa-plus me-1"></i> Add Project
+                </button>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 90px;">Order</th>
+                            <th>Project</th>
+                            <th>Category</th>
+                            <th>Tags</th>
+                            <th>Status</th>
+                            <th class="text-end" style="width: 140px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="projectsTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ── Client Logos ──────────────────────────────────────────── -->
+        <div class="cms-card">
+            <div class="cms-card-title">
+                <span><i class="fa-solid fa-building-circle-check me-2 text-primary"></i>Client Logos</span>
+                <button type="button" class="btn btn-sm btn-brand-admin" id="newClientBtn">
+                    <i class="fa-solid fa-plus me-1"></i> Add Client Logo
+                </button>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 90px;">Order</th>
+                            <th>Logo</th>
+                            <th>Name</th>
+                            <th>Status</th>
+                            <th class="text-end" style="width: 140px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="clientsTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Project Modal -->
+    <div class="modal fade" id="projectModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content border-0 rounded-4 shadow">
+                <div class="modal-header border-bottom">
+                    <h5 class="modal-title fw-bold" id="projectModalTitle">Add Project</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="projectForm">
+                    <div class="modal-body">
+                        <input type="hidden" id="projId">
+                        <div class="row g-3">
+                            <div class="col-md-12"><label class="form-label" for="projTitle">Title</label><input type="text" class="form-control" id="projTitle" required></div>
+                            <div class="col-md-6"><label class="form-label" for="projCategory">Category</label><input type="text" class="form-control" id="projCategory" required></div>
+                            <div class="col-md-6"><label class="form-label" for="projCategorySlug">Category Slug</label><input type="text" class="form-control" id="projCategorySlug" pattern="[a-z0-9-]+" required></div>
+                            <div class="col-12"><label class="form-label" for="projText">Description</label><textarea class="form-control" id="projText" rows="3" required></textarea></div>
+                            <div class="col-12">
+                                <label class="form-label" for="projImageUrl">Image URL</label>
+                                <div class="d-flex gap-2 align-items-center">
+                                    <div class="img-preview-box"><img id="projImgPrev" src="" alt="Project"></div>
+                                    <input type="text" class="form-control" id="projImageUrl" required>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" onclick="openMediaPicker('projImageUrl', 'projImgPrev')"><i class="fa-solid fa-images me-1"></i>Media</button>
+                                </div>
+                            </div>
+                            <div class="col-md-6"><label class="form-label" for="projTags">Tags (comma separated)</label><input type="text" class="form-control" id="projTags" placeholder="React, NestJS, PostgreSQL"></div>
+                            <div class="col-md-6"><label class="form-label" for="projUrl">External / Detail URL (optional)</label><input type="text" class="form-control" id="projUrl"></div>
+                            <div class="col-md-6">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="projShowHome" checked>
+                                    <label class="form-check-label small fw-semibold" for="projShowHome">Show on Home Featured Work</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="projActive" checked>
+                                    <label class="form-check-label small fw-semibold" for="projActive">Active</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-brand-admin">Save Project</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Client Logo Modal -->
+    <div class="modal fade" id="clientModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content border-0 rounded-4 shadow">
+                <div class="modal-header border-bottom">
+                    <h5 class="modal-title fw-bold" id="clientModalTitle">Add Client Logo</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="clientForm">
+                    <div class="modal-body">
+                        <input type="hidden" id="clientId">
+                        <div class="mb-3"><label class="form-label" for="clientName">Client Name</label><input type="text" class="form-control" id="clientName" required></div>
+                        <div class="mb-3">
+                            <label class="form-label" for="clientImageUrl">Logo Image URL</label>
+                            <div class="d-flex gap-2 align-items-center">
+                                <div class="img-preview-box bg-light"><img id="clientImgPrev" src="" alt="Client"></div>
+                                <input type="text" class="form-control" id="clientImageUrl" required>
+                                <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" onclick="openMediaPicker('clientImageUrl', 'clientImgPrev')"><i class="fa-solid fa-images me-1"></i>Media</button>
+                            </div>
+                        </div>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="clientActive" checked>
+                            <label class="form-check-label small fw-semibold" for="clientActive">Active</label>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-brand-admin">Save Client</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toastContainer" role="status" aria-live="polite" aria-atomic="true"></div>
+    <%- include('partials/media-picker') %>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        (function () {
+            let projects = <%- JSON.stringify(projects).replace(/</g, '\\u003c') %>;
+            let clients = <%- JSON.stringify(clients).replace(/</g, '\\u003c') %>;
+            let catSlugEdited = false;
+
+            function esc(v) {
+                return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            }
+            function slugify(s) {
+                return String(s || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+            }
+            function showToast(msg, type = 'success') {
+                const el = document.createElement('div');
+                el.className = `toast cms-toast align-items-center text-white border-0 show mb-2 bg-${type === 'error' ? 'danger' : 'success'}`;
+                el.innerHTML = `<div class="d-flex"><div class="toast-body fw-semibold">${esc(msg)}</div><button type="button" class="btn-close btn-close-white me-2 m-auto" aria-label="Close notification" onclick="this.closest('.toast').remove()"></button></div>`;
+                document.getElementById('toastContainer').appendChild(el);
+                setTimeout(() => el.remove(), 3500);
+            }
+
+            // ── Projects ──
+            function renderProjects() {
+                document.getElementById('projectsTableBody').innerHTML = projects.map((p, idx) => `
+                    <tr>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <button type="button" class="btn btn-outline-secondary" aria-label="Move project ${esc(p.title)} up" ${idx === 0 ? 'disabled' : ''} onclick="moveProject(${idx}, -1)"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
+                                <button type="button" class="btn btn-outline-secondary" aria-label="Move project ${esc(p.title)} down" ${idx === projects.length - 1 ? 'disabled' : ''} onclick="moveProject(${idx}, 1)"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="img-preview-box bg-light"><img src="${esc(p.imageUrl)}" alt="${esc(p.title)}"></div>
+                                <div>
+                                    <div class="fw-bold">${esc(p.title)}</div>
+                                    <div class="small text-secondary">${esc(p.text)}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td><span class="badge bg-primary-subtle text-primary">${esc(p.category)}</span></td>
+                        <td>${(p.tagsJson || []).map((t) => `<span class="badge bg-light text-dark border me-1">${esc(t)}</span>`).join('')}</td>
+                        <td>
+                            <span class="badge ${p.isActive ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'}">${p.isActive ? 'Active' : 'Inactive'}</span>
+                            ${p.showOnHome ? '<span class="badge bg-info-subtle text-info ms-1">Home</span>' : ''}
+                        </td>
+                        <td class="text-end">
+                            <button type="button" class="btn btn-sm btn-outline-primary me-1" aria-label="Edit project ${esc(p.title)}" onclick="editProject(${p.id})"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
+                            <button type="button" class="btn btn-sm btn-outline-danger" aria-label="Delete project ${esc(p.title)}" onclick="deleteProject(${p.id})"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+            document.getElementById('projCategorySlug').addEventListener('input', () => { catSlugEdited = true; });
+            document.getElementById('projCategory').addEventListener('input', (e) => {
+                if (!catSlugEdited && !document.getElementById('projId').value) {
+                    document.getElementById('projCategorySlug').value = slugify(e.target.value);
+                }
+            });
+            document.getElementById('projImageUrl').addEventListener('input', (e) => { document.getElementById('projImgPrev').src = e.target.value; });
+            document.getElementById('clientImageUrl').addEventListener('input', (e) => { document.getElementById('clientImgPrev').src = e.target.value; });
+
+            function openProjectModal(p) {
+                catSlugEdited = false;
+                document.getElementById('projectModalTitle').textContent = p ? 'Edit Project' : 'Add Project';
+                document.getElementById('projId').value = p ? p.id : '';
+                document.getElementById('projTitle').value = p ? p.title : '';
+                document.getElementById('projCategory').value = p ? p.category : '';
+                document.getElementById('projCategorySlug').value = p ? p.categorySlug : '';
+                document.getElementById('projText').value = p ? p.text : '';
+                document.getElementById('projImageUrl').value = p ? p.imageUrl : '/assets/images/projects/project1.jpg';
+                document.getElementById('projImgPrev').src = p ? p.imageUrl : '/assets/images/projects/project1.jpg';
+                document.getElementById('projTags').value = p ? (p.tagsJson || []).join(', ') : '';
+                document.getElementById('projUrl').value = p?.projectUrl || '';
+                document.getElementById('projShowHome').checked = p ? Boolean(p.showOnHome) : true;
+                document.getElementById('projActive').checked = p ? Boolean(p.isActive) : true;
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('projectModal')).show();
+            }
+            document.getElementById('newProjectBtn').addEventListener('click', () => openProjectModal(null));
+            window.editProject = (id) => { const p = projects.find((x) => x.id === id); if (p) openProjectModal(p); };
+
+            document.getElementById('projectForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const id = document.getElementById('projId').value;
+                const payload = {
+                    title: document.getElementById('projTitle').value.trim(),
+                    category: document.getElementById('projCategory').value.trim(),
+                    categorySlug: document.getElementById('projCategorySlug').value.trim(),
+                    text: document.getElementById('projText').value.trim(),
+                    imageUrl: document.getElementById('projImageUrl').value.trim(),
+                    tagsJson: document.getElementById('projTags').value.split(',').map((s) => s.trim()).filter(Boolean),
+                    projectUrl: document.getElementById('projUrl').value.trim() || null,
+                    showOnHome: document.getElementById('projShowHome').checked,
+                    isActive: document.getElementById('projActive').checked,
+                };
+                const res = await fetch(id ? `/admin/api/cms/projects/${id}` : '/admin/api/cms/projects', {
+                    method: id ? 'PUT' : 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                });
+                const json = await res.json().catch(() => ({}));
+                if (res.ok && json.success) {
+                    projects = id ? projects.map((x) => (x.id === Number(id) ? json.data : x)) : [...projects, json.data];
+                    renderProjects();
+                    bootstrap.Modal.getOrCreateInstance(document.getElementById('projectModal')).hide();
+                    showToast('Project saved!');
+                } else {
+                    showToast(json?.error?.message || 'Failed to save project', 'error');
+                }
+            });
+            window.deleteProject = async (id) => {
+                if (!confirm('Delete this project?')) return;
+                const res = await fetch(`/admin/api/cms/projects/${id}`, { method: 'DELETE' });
+                if (res.ok) { projects = projects.filter((x) => x.id !== id); renderProjects(); showToast('Project deleted'); }
+            };
+            window.moveProject = async (idx, dir) => {
+                const t = idx + dir;
+                if (t < 0 || t >= projects.length) return;
+                const copy = [...projects];
+                [copy[idx], copy[t]] = [copy[t], copy[idx]];
+                const res = await fetch('/admin/api/cms/projects/reorder', {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ids: copy.map((x) => x.id) }),
+                });
+                const json = await res.json().catch(() => ({}));
+                if (res.ok && json.success) { projects = json.data; renderProjects(); showToast('Projects reordered'); }
+            };
+
+            // ── Client Logos ──
+            function renderClients() {
+                document.getElementById('clientsTableBody').innerHTML = clients.map((c, idx) => `
+                    <tr>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <button type="button" class="btn btn-outline-secondary" aria-label="Move client logo ${esc(c.name)} up" ${idx === 0 ? 'disabled' : ''} onclick="moveClient(${idx}, -1)"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
+                                <button type="button" class="btn btn-outline-secondary" aria-label="Move client logo ${esc(c.name)} down" ${idx === clients.length - 1 ? 'disabled' : ''} onclick="moveClient(${idx}, 1)"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
+                            </div>
+                        </td>
+                        <td><div class="img-preview-box bg-light"><img src="${esc(c.imageUrl)}" alt="${esc(c.name)}"></div></td>
+                        <td class="fw-bold">${esc(c.name)}</td>
+                        <td><span class="badge ${c.isActive ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'}">${c.isActive ? 'Active' : 'Inactive'}</span></td>
+                        <td class="text-end">
+                            <button type="button" class="btn btn-sm btn-outline-primary me-1" aria-label="Edit client logo ${esc(c.name)}" onclick="editClient(${c.id})"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
+                            <button type="button" class="btn btn-sm btn-outline-danger" aria-label="Delete client logo ${esc(c.name)}" onclick="deleteClient(${c.id})"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+            function openClientModal(c) {
+                document.getElementById('clientModalTitle').textContent = c ? 'Edit Client Logo' : 'Add Client Logo';
+                document.getElementById('clientId').value = c ? c.id : '';
+                document.getElementById('clientName').value = c ? c.name : '';
+                document.getElementById('clientImageUrl').value = c ? c.imageUrl : '/assets/images/clients/client1.png';
+                document.getElementById('clientImgPrev').src = c ? c.imageUrl : '/assets/images/clients/client1.png';
+                document.getElementById('clientActive').checked = c ? Boolean(c.isActive) : true;
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('clientModal')).show();
+            }
+            document.getElementById('newClientBtn').addEventListener('click', () => openClientModal(null));
+            window.editClient = (id) => { const c = clients.find((x) => x.id === id); if (c) openClientModal(c); };
+
+            document.getElementById('clientForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const id = document.getElementById('clientId').value;
+                const payload = {
+                    name: document.getElementById('clientName').value.trim(),
+                    imageUrl: document.getElementById('clientImageUrl').value.trim(),
+                    isActive: document.getElementById('clientActive').checked,
+                };
+                const res = await fetch(id ? `/admin/api/cms/clients/${id}` : '/admin/api/cms/clients', {
+                    method: id ? 'PUT' : 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                });
+                const json = await res.json().catch(() => ({}));
+                if (res.ok && json.success) {
+                    clients = id ? clients.map((x) => (x.id === Number(id) ? json.data : x)) : [...clients, json.data];
+                    renderClients();
+                    bootstrap.Modal.getOrCreateInstance(document.getElementById('clientModal')).hide();
+                    showToast('Client logo saved!');
+                } else {
+                    showToast(json?.error?.message || 'Failed to save client', 'error');
+                }
+            });
+            window.deleteClient = async (id) => {
+                if (!confirm('Delete this client logo?')) return;
+                const res = await fetch(`/admin/api/cms/clients/${id}`, { method: 'DELETE' });
+                if (res.ok) { clients = clients.filter((x) => x.id !== id); renderClients(); showToast('Client deleted'); }
+            };
+            window.moveClient = async (idx, dir) => {
+                const t = idx + dir;
+                if (t < 0 || t >= clients.length) return;
+                const copy = [...clients];
+                [copy[idx], copy[t]] = [copy[t], copy[idx]];
+                const res = await fetch('/admin/api/cms/clients/reorder', {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ids: copy.map((x) => x.id) }),
+                });
+                const json = await res.json().catch(() => ({}));
+                if (res.ok && json.success) { clients = json.data; renderClients(); showToast('Client logos reordered'); }
+            };
+
+            renderProjects();
+            renderClients();
+        })();
+    </script>
+</body>
+
+</html>

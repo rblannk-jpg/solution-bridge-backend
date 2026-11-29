@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Blog Manager | SolutionBridge Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <%- include('partials/cms-styles') %>
+    <style>
+        .blog-preview-box {
+            border: 1px solid #e2e8f0;
+            border-radius: .6rem;
+            background: #fff;
+            padding: 1rem;
+            min-height: 240px;
+            max-height: 360px;
+            overflow-y: auto;
+            font-size: .9rem;
+            line-height: 1.65;
+        }
+        .grad-chip {
+            width: 38px;
+            height: 38px;
+            border-radius: .5rem;
+            border: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.15rem;
+            flex-shrink: 0;
+        }
+    </style>
+</head>
+
+<body>
+    <%- include('partials/admin-nav', { activeNav: 'cms-blog', fluid: false }) %>
+
+    <main class="container pb-5">
+        <div class="dashboard-header">
+            <div>
+                <h1 class="h2 fw-bold mb-1">Blog &amp; Insights CMS</h1>
+                <p class="text-secondary small mb-0">Create, edit, publish, and reorder articles shown on Home, <code>/news</code>, and <code>/news/:id</code></p>
+            </div>
+            <div class="d-flex gap-2 align-items-center">
+                <label for="blogSearch" class="visually-hidden">Filter articles</label>
+                <input type="search" id="blogSearch" class="form-control form-control-sm" style="width: 220px;" placeholder="Filter articles...">
+                <button type="button" class="btn btn-brand-admin text-nowrap" id="newBlogBtn">
+                    <i class="fa-solid fa-plus me-1" aria-hidden="true"></i> New Article
+                </button>
+            </div>
+        </div>
+
+        <div class="cms-card p-0 overflow-hidden">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 90px;">Order</th>
+                            <th>Article</th>
+                            <th>Category</th>
+                            <th>Author &amp; Date</th>
+                            <th>Status</th>
+                            <th class="text-end" style="width: 140px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="blogTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Blog Add/Edit Modal -->
+    <div class="modal fade" id="blogModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable">
+            <div class="modal-content border-0 rounded-4 shadow">
+                <div class="modal-header border-bottom">
+                    <h5 class="modal-title fw-bold" id="blogModalTitle">New Article</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="blogForm">
+                    <div class="modal-body">
+                        <input type="hidden" id="blogId">
+                        <div class="row g-3">
+                            <div class="col-md-7">
+                                <label class="form-label" for="blogTitle">Title</label>
+                                <input type="text" class="form-control" id="blogTitle" required>
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label" for="blogSlug">Slug</label>
+                                <input type="text" class="form-control" id="blogSlug" pattern="[a-z0-9-]+" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label" for="blogCategory">Category</label>
+                                <input type="text" class="form-control" id="blogCategory" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label" for="blogCategorySlug">Category Slug</label>
+                                <input type="text" class="form-control" id="blogCategorySlug" pattern="[a-z0-9-]+" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="blogTags">Tags (comma separated)</label>
+                                <input type="text" class="form-control" id="blogTags" placeholder="AI, Software Development">
+                            </div>
+
+                            <div class="col-md-3">
+                                <label class="form-label" for="blogAuthor">Author</label>
+                                <input type="text" class="form-control" id="blogAuthor" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label" for="blogAuthorRole">Author Role</label>
+                                <input type="text" class="form-control" id="blogAuthorRole" required>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label" for="blogReadTime">Read Time</label>
+                                <input type="text" class="form-control" id="blogReadTime" placeholder="8 min read" required>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label" for="blogDisplayDate">Display Date</label>
+                                <input type="text" class="form-control" id="blogDisplayDate" placeholder="March 26, 2025" required>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label" for="blogDateAttr">ISO Date</label>
+                                <input type="date" class="form-control" id="blogDateAttr" required>
+                            </div>
+
+                            <div class="col-md-2">
+                                <label class="form-label" for="blogIcon">Emoji Icon</label>
+                                <div class="d-flex gap-2 align-items-center">
+                                    <div class="grad-chip" id="blogGradChip">💻</div>
+                                    <input type="text" class="form-control" id="blogIcon" value="💻" required>
+                                </div>
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label" for="blogGradient">Card Gradient CSS</label>
+                                <input type="text" class="form-control" id="blogGradient" value="linear-gradient(135deg, #667eea 0%, #764ba2 100%)" required>
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label" for="blogImageUrl">Cover Image URL</label>
+                                <div class="d-flex gap-2 align-items-center">
+                                    <div class="img-preview-box bg-light"><img id="blogImgPrev" src="" alt="Cover"></div>
+                                    <input type="text" class="form-control" id="blogImageUrl" required>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" onclick="openMediaPicker('blogImageUrl', 'blogImgPrev')"><i class="fa-solid fa-images me-1"></i>Media</button>
+                                </div>
+                            </div>
+
+                            <div class="col-12">
+                                <label class="form-label" for="blogSummary">Summary</label>
+                                <textarea class="form-control" id="blogSummary" rows="2" required></textarea>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <label class="form-label mb-0" for="blogContentHtml">Article Body (HTML)</label>
+                                    <div class="btn-group btn-group-sm">
+                                        <button type="button" class="btn btn-outline-secondary" data-wrap-tag="p">P</button>
+                                        <button type="button" class="btn btn-outline-secondary" data-wrap-tag="strong">B</button>
+                                        <button type="button" class="btn btn-outline-secondary" data-wrap-tag="h3">H3</button>
+                                    </div>
+                                </div>
+                                <textarea class="form-control font-monospace" id="blogContentHtml" rows="11" required></textarea>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Live Preview</label>
+                                <div class="blog-preview-box" id="blogLivePreview"></div>
+                            </div>
+
+                            <div class="col-12">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="blogPublished" checked>
+                                    <label class="form-check-label small fw-semibold" for="blogPublished">Published (visible on website)</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-brand-admin">Save Article</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toastContainer" role="status" aria-live="polite" aria-atomic="true"></div>
+    <%- include('partials/media-picker') %>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        (function () {
+            let posts = <%- JSON.stringify(posts).replace(/</g, '\\u003c') %>;
+            let slugEdited = false;
+            let catSlugEdited = false;
+
+            function esc(v) {
+                return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            }
+            function slugify(s) {
+                return String(s || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+            }
+            function showToast(msg, type = 'success') {
+                const el = document.createElement('div');
+                el.className = `toast cms-toast align-items-center text-white border-0 show mb-2 bg-${type === 'error' ? 'danger' : 'success'}`;
+                el.innerHTML = `<div class="d-flex"><div class="toast-body fw-semibold">${esc(msg)}</div><button type="button" class="btn-close btn-close-white me-2 m-auto" aria-label="Close notification" onclick="this.closest('.toast').remove()"></button></div>`;
+                document.getElementById('toastContainer').appendChild(el);
+                setTimeout(() => el.remove(), 3500);
+            }
+
+            function renderTable() {
+                const q = document.getElementById('blogSearch').value.trim().toLowerCase();
+                const visible = posts.filter((p) => !q || p.title.toLowerCase().includes(q) || p.category.toLowerCase().includes(q) || p.author.toLowerCase().includes(q));
+                const tbody = document.getElementById('blogTableBody');
+                if (!visible.length) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-secondary py-4">No matching articles.</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = visible.map((p) => {
+                    const idx = posts.findIndex((x) => x.id === p.id);
+                    return `
+                        <tr>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <button type="button" class="btn btn-outline-secondary" aria-label="Move article ${esc(p.title)} up" ${idx === 0 ? 'disabled' : ''} onclick="movePost(${idx}, -1)"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
+                                    <button type="button" class="btn btn-outline-secondary" aria-label="Move article ${esc(p.title)} down" ${idx === posts.length - 1 ? 'disabled' : ''} onclick="movePost(${idx}, 1)"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="grad-chip text-white" aria-hidden="true" style="background: ${esc(p.gradient)}">${esc(p.icon)}</div>
+                                    <div>
+                                        <div class="fw-bold">${esc(p.title)}</div>
+                                        <div class="small text-secondary">${esc(p.slug)}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><span class="badge bg-primary-subtle text-primary">${esc(p.category)}</span></td>
+                            <td>
+                                <div class="small fw-semibold">${esc(p.author)}</div>
+                                <div class="small text-secondary">${esc(p.displayDate)} · ${esc(p.readTime)}</div>
+                            </td>
+                            <td><span class="badge ${p.isPublished ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'}">${p.isPublished ? 'Published' : 'Draft'}</span></td>
+                            <td class="text-end">
+                                <button type="button" class="btn btn-sm btn-outline-primary me-1" aria-label="Edit article ${esc(p.title)}" onclick="editPost(${p.id})"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
+                                <button type="button" class="btn btn-sm btn-outline-danger" aria-label="Delete article ${esc(p.title)}" onclick="deletePost(${p.id})"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            function syncPreview() {
+                document.getElementById('blogLivePreview').innerHTML = document.getElementById('blogContentHtml').value;
+                const chip = document.getElementById('blogGradChip');
+                chip.textContent = document.getElementById('blogIcon').value || '📝';
+                chip.style.background = document.getElementById('blogGradient').value || '#667eea';
+            }
+
+            document.getElementById('blogSearch').addEventListener('input', renderTable);
+            document.getElementById('blogContentHtml').addEventListener('input', syncPreview);
+            document.getElementById('blogIcon').addEventListener('input', syncPreview);
+            document.getElementById('blogGradient').addEventListener('input', syncPreview);
+            document.getElementById('blogImageUrl').addEventListener('input', (e) => { document.getElementById('blogImgPrev').src = e.target.value; });
+
+            document.getElementById('blogSlug').addEventListener('input', () => { slugEdited = true; });
+            document.getElementById('blogTitle').addEventListener('input', (e) => {
+                if (!slugEdited && !document.getElementById('blogId').value) {
+                    document.getElementById('blogSlug').value = slugify(e.target.value);
+                }
+            });
+            document.getElementById('blogCategorySlug').addEventListener('input', () => { catSlugEdited = true; });
+            document.getElementById('blogCategory').addEventListener('input', (e) => {
+                if (!catSlugEdited && !document.getElementById('blogId').value) {
+                    document.getElementById('blogCategorySlug').value = slugify(e.target.value);
+                }
+            });
+
+            document.querySelectorAll('[data-wrap-tag]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const tag = btn.dataset.wrapTag;
+                    const ta = document.getElementById('blogContentHtml');
+                    const s = ta.selectionStart, e = ta.selectionEnd;
+                    const sel = ta.value.slice(s, e) || 'Text here';
+                    ta.setRangeText(`<${tag}>${sel}</${tag}>`, s, e, 'end');
+                    syncPreview();
+                });
+            });
+
+            function openBlogModal(p) {
+                slugEdited = false;
+                catSlugEdited = false;
+                const today = new Date().toISOString().slice(0, 10);
+                document.getElementById('blogModalTitle').textContent = p ? 'Edit Article' : 'New Article';
+                document.getElementById('blogId').value = p ? p.id : '';
+                document.getElementById('blogTitle').value = p ? p.title : '';
+                document.getElementById('blogSlug').value = p ? p.slug : '';
+                document.getElementById('blogCategory').value = p ? p.category : 'Software World';
+                document.getElementById('blogCategorySlug').value = p ? p.categorySlug : 'software';
+                document.getElementById('blogTags').value = p ? (p.tagsJson || []).join(', ') : '';
+                document.getElementById('blogAuthor').value = p ? p.author : 'Solution Bridge Team';
+                document.getElementById('blogAuthorRole').value = p ? p.authorRole : 'Engineering';
+                document.getElementById('blogReadTime').value = p ? p.readTime : '6 min read';
+                document.getElementById('blogDisplayDate').value = p ? p.displayDate : new Date().toLocaleDateString('en-US', { month: 'long', day: '2-digit', year: 'numeric' });
+                document.getElementById('blogDateAttr').value = p ? p.dateTimeAttr : today;
+                document.getElementById('blogIcon').value = p ? p.icon : '💻';
+                document.getElementById('blogGradient').value = p ? p.gradient : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+                document.getElementById('blogImageUrl').value = p ? p.imageUrl : '/assets/images/news/news1.jpg';
+                document.getElementById('blogImgPrev').src = p ? p.imageUrl : '/assets/images/news/news1.jpg';
+                document.getElementById('blogSummary').value = p ? p.summary : '';
+                document.getElementById('blogContentHtml').value = p ? p.contentHtml : '<p><strong>Introduction</strong></p>\n<p>Write your article here.</p>';
+                document.getElementById('blogPublished').checked = p ? Boolean(p.isPublished) : true;
+                syncPreview();
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('blogModal')).show();
+            }
+
+            document.getElementById('newBlogBtn').addEventListener('click', () => openBlogModal(null));
+            window.editPost = (id) => { const p = posts.find((x) => x.id === id); if (p) openBlogModal(p); };
+
+            document.getElementById('blogForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const id = document.getElementById('blogId').value;
+                const payload = {
+                    title: document.getElementById('blogTitle').value.trim(),
+                    slug: document.getElementById('blogSlug').value.trim(),
+                    category: document.getElementById('blogCategory').value.trim(),
+                    categorySlug: document.getElementById('blogCategorySlug').value.trim(),
+                    tagsJson: document.getElementById('blogTags').value.split(',').map((s) => s.trim()).filter(Boolean),
+                    author: document.getElementById('blogAuthor').value.trim(),
+                    authorRole: document.getElementById('blogAuthorRole').value.trim(),
+                    readTime: document.getElementById('blogReadTime').value.trim(),
+                    displayDate: document.getElementById('blogDisplayDate').value.trim(),
+                    dateTimeAttr: document.getElementById('blogDateAttr').value.trim(),
+                    icon: document.getElementById('blogIcon').value.trim(),
+                    gradient: document.getElementById('blogGradient').value.trim(),
+                    imageUrl: document.getElementById('blogImageUrl').value.trim(),
+                    summary: document.getElementById('blogSummary').value.trim(),
+                    contentHtml: document.getElementById('blogContentHtml').value.trim(),
+                    isPublished: document.getElementById('blogPublished').checked,
+                };
+                const res = await fetch(id ? `/admin/api/cms/blog/${id}` : '/admin/api/cms/blog', {
+                    method: id ? 'PUT' : 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                });
+                const json = await res.json().catch(() => ({}));
+                if (res.ok && json.success) {
+                    posts = id ? posts.map((x) => (x.id === Number(id) ? json.data : x)) : [...posts, json.data];
+                    renderTable();
+                    bootstrap.Modal.getOrCreateInstance(document.getElementById('blogModal')).hide();
+                    showToast('Article saved!');
+                } else {
+                    showToast(json?.error?.message || 'Failed to save article', 'error');
+                }
+            });
+
+            window.deletePost = async (id) => {
+                if (!confirm('Delete this article?')) return;
+                const res = await fetch(`/admin/api/cms/blog/${id}`, { method: 'DELETE' });
+                if (res.ok) { posts = posts.filter((x) => x.id !== id); renderTable(); showToast('Article deleted'); }
+            };
+
+            window.movePost = async (idx, dir) => {
+                const t = idx + dir;
+                if (t < 0 || t >= posts.length) return;
+                const copy = [...posts];
+                [copy[idx], copy[t]] = [copy[t], copy[idx]];
+                const res = await fetch('/admin/api/cms/blog/reorder', {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ids: copy.map((x) => x.id) }),
+                });
+                const json = await res.json().catch(() => ({}));
+                if (res.ok && json.success) { posts = json.data; renderTable(); showToast('Articles reordered'); }
+            };
+
+            renderTable();
+        })();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pages &amp; Sections | SolutionBridge Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <%- include('partials/cms-styles') %>
+    <style>
+        .page-tabs {
+            background: #fff;
+            border-radius: 1rem;
+            padding: .5rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,.06);
+            display: flex;
+            flex-wrap: wrap;
+            gap: .35rem;
+            margin-bottom: 1.5rem;
+        }
+        .page-tab-btn {
+            border: none;
+            background: transparent;
+            color: #64748b;
+            font-weight: 600;
+            font-size: .86rem;
+            padding: .5rem 1rem;
+            border-radius: .65rem;
+            cursor: pointer;
+            transition: all .15s;
+        }
+        .page-tab-btn:hover { background: #f1f5ff; color: #4f46e5; }
+        .page-tab-btn.active {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: #fff;
+        }
+        .section-card {
+            border-radius: 1rem;
+            background: #fff;
+            box-shadow: 0 2px 10px rgba(0,0,0,.06);
+            margin-bottom: 1rem;
+            overflow: hidden;
+        }
+        .section-card-head {
+            padding: 1rem 1.25rem;
+            background: #fff;
+            border-bottom: 1px solid #f1f5f9;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: .75rem;
+            cursor: pointer;
+        }
+        .section-card-head:hover { background: #fafbff; }
+        .section-key-pill {
+            font-size: .72rem;
+            font-weight: 700;
+            background: #eef2ff;
+            color: #4338ca;
+            padding: .2rem .55rem;
+            border-radius: 9999px;
+        }
+        .section-card-body { padding: 1.25rem; }
+        .sub-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: .75rem;
+            padding: .9rem;
+            margin-bottom: .75rem;
+        }
+    </style>
+</head>
+
+<body>
+    <%- include('partials/admin-nav', { activeNav: 'cms-pages', fluid: false }) %>
+
+    <main class="container pb-5">
+        <div class="dashboard-header">
+            <div>
+                <h1 class="h2 fw-bold mb-1">Pages &amp; Sections Manager</h1>
+                <p class="text-secondary small mb-0">Edit SEO tags, page banners, visibility, sort order, and structured section content across every page</p>
+            </div>
+        </div>
+
+        <div class="page-tabs" id="pageTabs" role="tablist" aria-label="Website pages"></div>
+        <div id="sectionsContainer"></div>
+    </main>
+
+    <div class="toast-container" id="toastContainer" role="status" aria-live="polite" aria-atomic="true"></div>
+    <%- include('partials/media-picker') %>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        (function () {
+            const PAGES = <%- JSON.stringify(pages).replace(/</g, '\\u003c') %>;
+            const PAGE_LABELS = [
+                { slug: 'home', label: 'Home' },
+                { slug: 'about', label: 'About' },
+                { slug: 'service', label: 'Services' },
+                { slug: 'contact', label: 'ContactUs' },
+                { slug: 'message', label: 'MessageUs' },
+                { slug: 'teams', label: 'Teams' },
+                { slug: 'project', label: 'Projects' },
+                { slug: 'news', label: 'Blog' },
+            ];
+
+            let activeSlug = 'home';
+
+            function esc(v) {
+                return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            }
+
+            function showToast(msg, type = 'success') {
+                const container = document.getElementById('toastContainer');
+                const el = document.createElement('div');
+                el.className = `toast cms-toast align-items-center text-white border-0 show mb-2 bg-${type === 'error' ? 'danger' : 'success'}`;
+                el.innerHTML = `<div class="d-flex"><div class="toast-body fw-semibold">${esc(msg)}</div><button type="button" class="btn-close btn-close-white me-2 m-auto" aria-label="Close notification" onclick="this.closest('.toast').remove()"></button></div>`;
+                container.appendChild(el);
+                setTimeout(() => el.remove(), 3500);
+            }
+
+            function renderTabs() {
+                const wrap = document.getElementById('pageTabs');
+                wrap.innerHTML = PAGE_LABELS.map((p) => `
+                    <button type="button" role="tab" aria-selected="${activeSlug === p.slug ? 'true' : 'false'}" class="page-tab-btn${activeSlug === p.slug ? ' active' : ''}" data-slug="${p.slug}">
+                        ${esc(p.label)}
+                    </button>
+                `).join('');
+                wrap.querySelectorAll('[data-slug]').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        activeSlug = btn.dataset.slug;
+                        renderTabs();
+                        renderSections();
+                    });
+                });
+            }
+
+            function renderIconTitleTextList(title, items, pathPrefix, opts = {}) {
+                const nameKey = opts.nameKey || 'title';
+                const numKey = opts.numKey || null;
+                return `
+                    <div class="sub-box">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="small fw-bold text-secondary">${esc(title)}</span>
+                            <button type="button" class="btn btn-sm btn-outline-primary" data-add-item="${pathPrefix}" data-name-key="${nameKey}" data-num-key="${numKey || ''}">+ Add</button>
+                        </div>
+                        ${(items || []).map((it, idx) => `
+                            <div class="repeater-row row g-2 align-items-end">
+                                ${numKey ? `<div class="col-md-2"><label class="form-label">No</label><input type="text" class="form-control form-control-sm" value="${esc(it[numKey])}" data-json-path="${pathPrefix}.${idx}.${numKey}"></div>` : `<div class="col-md-3"><label class="form-label">Icon Class</label><input type="text" class="form-control form-control-sm" value="${esc(it.icon)}" data-json-path="${pathPrefix}.${idx}.icon"></div>`}
+                                <div class="col-md-${numKey ? '4' : '3'}"><label class="form-label">${nameKey === 'name' ? 'Name' : 'Title'}</label><input type="text" class="form-control form-control-sm" value="${esc(it[nameKey])}" data-json-path="${pathPrefix}.${idx}.${nameKey}"></div>
+                                <div class="col-md-5"><label class="form-label">Text</label><input type="text" class="form-control form-control-sm" value="${esc(it.text)}" data-json-path="${pathPrefix}.${idx}.text"></div>
+                                <div class="col-md-1 text-end"><button type="button" class="btn btn-sm btn-outline-danger" data-del-item="${pathPrefix}:${idx}"><i class="fa-solid fa-trash"></i></button></div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+
+            function renderStatsList(title, items, pathPrefix, valueKey = 'value') {
+                return `
+                    <div class="sub-box">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="small fw-bold text-secondary">${esc(title)}</span>
+                            <button type="button" class="btn btn-sm btn-outline-primary" data-add-stat="${pathPrefix}" data-vkey="${valueKey}">+ Add Stat</button>
+                        </div>
+                        ${(items || []).map((st, idx) => `
+                            <div class="repeater-row row g-2 align-items-end">
+                                <div class="col-md-3"><label class="form-label">Number</label><input type="${valueKey === 'value' ? 'number' : 'text'}" class="form-control form-control-sm" value="${esc(st[valueKey])}" data-json-path="${pathPrefix}.${idx}.${valueKey}" ${valueKey === 'value' ? 'data-as-num="1"' : ''}></div>
+                                <div class="col-md-3"><label class="form-label">Unit</label><input type="text" class="form-control form-control-sm" value="${esc(st.unit)}" data-json-path="${pathPrefix}.${idx}.unit"></div>
+                                <div class="col-md-5"><label class="form-label">Label</label><input type="text" class="form-control form-control-sm" value="${esc(st.label)}" data-json-path="${pathPrefix}.${idx}.label"></div>
+                                <div class="col-md-1 text-end"><button type="button" class="btn btn-sm btn-outline-danger" data-del-item="${pathPrefix}:${idx}"><i class="fa-solid fa-trash"></i></button></div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+
+            function renderExtraEditors(sec, sIdx) {
+                const ex = sec.extraJson;
+                if (!ex || typeof ex !== 'object') return '';
+                const p = `${activeSlug}.${sIdx}.extraJson`;
+                let html = '';
+
+                if (Object.prototype.hasOwnProperty.call(ex, 'highlightWord')) {
+                    html += `<div class="mb-2"><label class="form-label">Highlighted Accent Word</label><input type="text" class="form-control form-control-sm" value="${esc(ex.highlightWord)}" data-json-path="${p}.highlightWord"></div>`;
+                }
+                if (Object.prototype.hasOwnProperty.call(ex, 'breadcrumbHomeLabel')) {
+                    html += `<div class="mb-2"><label class="form-label">Breadcrumb Home Label</label><input type="text" class="form-control form-control-sm" value="${esc(ex.breadcrumbHomeLabel)}" data-json-path="${p}.breadcrumbHomeLabel"></div>`;
+                }
+                if (Object.prototype.hasOwnProperty.call(ex, 'bannerImageUrl')) {
+                    const imgId = `bannerImg_${sIdx}`;
+                    const prevId = `bannerPrev_${sIdx}`;
+                    html += `
+                        <div class="mb-3">
+                            <label class="form-label">Banner Image URL</label>
+                            <div class="d-flex gap-2 align-items-center">
+                                <div class="img-preview-box"><img id="${prevId}" src="${esc(ex.bannerImageUrl)}" alt="Banner"></div>
+                                <input type="text" class="form-control form-control-sm" id="${imgId}" value="${esc(ex.bannerImageUrl)}" data-json-path="${p}.bannerImageUrl">
+                                <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" onclick="openMediaPicker('${imgId}', '${prevId}')"><i class="fa-solid fa-images me-1"></i>Media</button>
+                            </div>
+                        </div>`;
+                }
+                if (Object.prototype.hasOwnProperty.call(ex, 'sectionTitle')) {
+                    html += `<div class="mb-2"><label class="form-label">Inner Section Heading</label><input type="text" class="form-control form-control-sm" value="${esc(ex.sectionTitle)}" data-json-path="${p}.sectionTitle"></div>`;
+                }
+                if (Object.prototype.hasOwnProperty.call(ex, 'sectionDesc')) {
+                    html += `<div class="mb-2"><label class="form-label">Inner Section Description</label><textarea class="form-control form-control-sm" rows="2" data-json-path="${p}.sectionDesc">${esc(ex.sectionDesc)}</textarea></div>`;
+                }
+                if (Object.prototype.hasOwnProperty.call(ex, 'body')) {
+                    html += `<div class="mb-2"><label class="form-label">Body Paragraph</label><textarea class="form-control form-control-sm" rows="3" data-json-path="${p}.body">${esc(ex.body)}</textarea></div>`;
+                }
+                if (Array.isArray(ex.trustBadges)) {
+                    html += `
+                        <div class="sub-box">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="small fw-bold text-secondary">Hero Trust Badges</span>
+                                <button type="button" class="btn btn-sm btn-outline-primary" data-add-str="${p}.trustBadges">+ Add Badge</button>
+                            </div>
+                            ${ex.trustBadges.map((b, bi) => `
+                                <div class="d-flex gap-2 mb-1">
+                                    <input type="text" class="form-control form-control-sm" value="${esc(b)}" data-json-path="${p}.trustBadges.${bi}">
+                                    <button type="button" class="btn btn-sm btn-outline-danger" data-del-item="${p}.trustBadges:${bi}"><i class="fa-solid fa-trash"></i></button>
+                                </div>
+                            `).join('')}
+                        </div>`;
+                }
+                if (Array.isArray(ex.floatingCards)) {
+                    html += `
+                        <div class="sub-box">
+                            <div class="small fw-bold text-secondary mb-2">Hero Floating Cards</div>
+                            ${ex.floatingCards.map((fc, fi) => `
+                                <div class="repeater-row row g-2">
+                                    <div class="col-md-4"><label class="form-label">Icon</label><input type="text" class="form-control form-control-sm" value="${esc(fc.icon)}" data-json-path="${p}.floatingCards.${fi}.icon"></div>
+                                    <div class="col-md-4"><label class="form-label">Title</label><input type="text" class="form-control form-control-sm" value="${esc(fc.title)}" data-json-path="${p}.floatingCards.${fi}.title"></div>
+                                    <div class="col-md-4"><label class="form-label">Subtitle</label><input type="text" class="form-control form-control-sm" value="${esc(fc.subtitle)}" data-json-path="${p}.floatingCards.${fi}.subtitle"></div>
+                                </div>
+                            `).join('')}
+                        </div>`;
+                }
+                if (Array.isArray(ex.marqueeTech)) {
+                    html += `
+                        <div class="sub-box">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="small fw-bold text-secondary">Tech Marquee Chips</span>
+                                <button type="button" class="btn btn-sm btn-outline-primary" data-add-chip="${p}.marqueeTech">+ Add Chip</button>
+                            </div>
+                            ${ex.marqueeTech.map((m, mi) => `
+                                <div class="repeater-row row g-2 align-items-end">
+                                    <div class="col-md-5"><label class="form-label">Icon</label><input type="text" class="form-control form-control-sm" value="${esc(m.icon)}" data-json-path="${p}.marqueeTech.${mi}.icon"></div>
+                                    <div class="col-md-6"><label class="form-label">Name</label><input type="text" class="form-control form-control-sm" value="${esc(m.name)}" data-json-path="${p}.marqueeTech.${mi}.name"></div>
+                                    <div class="col-md-1 text-end"><button type="button" class="btn btn-sm btn-outline-danger" data-del-item="${p}.marqueeTech:${mi}"><i class="fa-solid fa-trash"></i></button></div>
+                                </div>
+                            `).join('')}
+                        </div>`;
+                }
+                if (Array.isArray(ex.stats)) {
+                    html += renderStatsList('About Stats', ex.stats, `${p}.stats`, 'num');
+                }
+                if (Array.isArray(ex.items)) {
+                    if (sec.sectionKey === 'stats_strip' || sec.sectionKey === 'impact_stats') {
+                        html += renderStatsList('Counter Items', ex.items, `${p}.items`, 'value');
+                    } else if (sec.sectionKey === 'industries') {
+                        html += renderIconTitleTextList('Industries', ex.items, `${p}.items`, { nameKey: 'name' });
+                    } else if (sec.sectionKey === 'process') {
+                        html += renderIconTitleTextList('Process Steps', ex.items, `${p}.items`, { nameKey: 'title', numKey: 'no' });
+                    } else if (sec.sectionKey === 'engagement_models') {
+                        html += `
+                            <div class="sub-box">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="small fw-bold text-secondary">Engagement Models</span>
+                                    <button type="button" class="btn btn-sm btn-outline-primary" data-add-eng="${p}.items">+ Add Model</button>
+                                </div>
+                                ${ex.items.map((m, mi) => `
+                                    <div class="repeater-row">
+                                        <div class="row g-2 mb-2">
+                                            <div class="col-md-4"><label class="form-label">Icon</label><input type="text" class="form-control form-control-sm" value="${esc(m.icon)}" data-json-path="${p}.items.${mi}.icon"></div>
+                                            <div class="col-md-7"><label class="form-label">Title</label><input type="text" class="form-control form-control-sm" value="${esc(m.title)}" data-json-path="${p}.items.${mi}.title"></div>
+                                            <div class="col-md-1 text-end"><button type="button" class="btn btn-sm btn-outline-danger" data-del-item="${p}.items:${mi}"><i class="fa-solid fa-trash"></i></button></div>
+                                            <div class="col-12"><label class="form-label">Text</label><input type="text" class="form-control form-control-sm" value="${esc(m.text)}" data-json-path="${p}.items.${mi}.text"></div>
+                                            <div class="col-12"><label class="form-label">Bullet Points (comma separated)</label><input type="text" class="form-control form-control-sm" value="${esc((m.points || []).join(', '))}" data-csv-path="${p}.items.${mi}.points"></div>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>`;
+                    } else {
+                        html += renderIconTitleTextList('Section Cards', ex.items, `${p}.items`, { nameKey: 'title' });
+                    }
+                }
+                if (Array.isArray(ex.groups)) {
+                    html += `
+                        <div class="sub-box">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="small fw-bold text-secondary">Tech Stack Groups</span>
+                                <button type="button" class="btn btn-sm btn-outline-primary" data-add-group="${p}.groups">+ Add Group</button>
+                            </div>
+                            ${ex.groups.map((g, gi) => `
+                                <div class="repeater-row">
+                                    <div class="d-flex gap-2 align-items-center mb-2">
+                                        <input type="text" class="form-control form-control-sm fw-bold" value="${esc(g.label)}" data-json-path="${p}.groups.${gi}.label">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" data-add-chip="${p}.groups.${gi}.items">+ Tech</button>
+                                        <button type="button" class="btn btn-sm btn-outline-danger" data-del-item="${p}.groups:${gi}"><i class="fa-solid fa-trash"></i></button>
+                                    </div>
+                                    ${(g.items || []).map((it, ii) => `
+                                        <div class="row g-2 mb-1">
+                                            <div class="col-md-5"><input type="text" class="form-control form-control-sm" value="${esc(it.icon)}" data-json-path="${p}.groups.${gi}.items.${ii}.icon"></div>
+                                            <div class="col-md-6"><input type="text" class="form-control form-control-sm" value="${esc(it.name)}" data-json-path="${p}.groups.${gi}.items.${ii}.name"></div>
+                                            <div class="col-md-1 text-end"><button type="button" class="btn btn-sm btn-outline-danger" data-del-item="${p}.groups.${gi}.items:${ii}"><i class="fa-solid fa-xmark"></i></button></div>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            `).join('')}
+                        </div>`;
+                }
+                if (Array.isArray(ex.rows)) {
+                    html += `
+                        <div class="sub-box">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="small fw-bold text-secondary">Comparison Table Rows</span>
+                                <button type="button" class="btn btn-sm btn-outline-primary" data-add-cmp="${p}.rows">+ Add Row</button>
+                            </div>
+                            <div class="row g-2 mb-2">
+                                ${(ex.columns || []).map((col, ci) => `<div class="col-md-4"><label class="form-label">Col ${ci + 1}</label><input type="text" class="form-control form-control-sm" value="${esc(col)}" data-json-path="${p}.columns.${ci}"></div>`).join('')}
+                            </div>
+                            ${ex.rows.map((r, ri) => `
+                                <div class="repeater-row row g-2 align-items-center">
+                                    <div class="col-md-7"><input type="text" class="form-control form-control-sm" value="${esc(r.feature)}" data-json-path="${p}.rows.${ri}.feature"></div>
+                                    <div class="col-md-2"><label class="small mb-0"><input type="checkbox" ${r.us ? 'checked' : ''} data-bool-path="${p}.rows.${ri}.us"> Us</label></div>
+                                    <div class="col-md-2"><label class="small mb-0"><input type="checkbox" ${r.them ? 'checked' : ''} data-bool-path="${p}.rows.${ri}.them"> Them</label></div>
+                                    <div class="col-md-1 text-end"><button type="button" class="btn btn-sm btn-outline-danger" data-del-item="${p}.rows:${ri}"><i class="fa-solid fa-trash"></i></button></div>
+                                </div>
+                            `).join('')}
+                        </div>`;
+                }
+                if (ex.mission && ex.vision) {
+                    html += `
+                        <div class="sub-box">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <div class="small fw-bold text-secondary mb-2">Mission Card</div>
+                                    <input type="text" class="form-control form-control-sm mb-2" value="${esc(ex.mission.icon)}" data-json-path="${p}.mission.icon" placeholder="Icon">
+                                    <input type="text" class="form-control form-control-sm mb-2" value="${esc(ex.mission.title)}" data-json-path="${p}.mission.title" placeholder="Title">
+                                    <textarea class="form-control form-control-sm" rows="3" data-json-path="${p}.mission.text">${esc(ex.mission.text)}</textarea>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="small fw-bold text-secondary mb-2">Vision Card</div>
+                                    <input type="text" class="form-control form-control-sm mb-2" value="${esc(ex.vision.icon)}" data-json-path="${p}.vision.icon" placeholder="Icon">
+                                    <input type="text" class="form-control form-control-sm mb-2" value="${esc(ex.vision.title)}" data-json-path="${p}.vision.title" placeholder="Title">
+                                    <textarea class="form-control form-control-sm" rows="3" data-json-path="${p}.vision.text">${esc(ex.vision.text)}</textarea>
+                                </div>
+                            </div>
+                        </div>`;
+                }
+                if (Object.prototype.hasOwnProperty.call(ex, 'placeholder')) {
+                    html += `
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-6"><label class="form-label">Email Input Placeholder</label><input type="text" class="form-control form-control-sm" value="${esc(ex.placeholder)}" data-json-path="${p}.placeholder"></div>
+                            <div class="col-md-6"><label class="form-label">Button Label</label><input type="text" class="form-control form-control-sm" value="${esc(ex.buttonText)}" data-json-path="${p}.buttonText"></div>
+                        </div>`;
+                }
+                if (Array.isArray(ex.filters)) {
+                    html += `
+                        <div class="sub-box">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="small fw-bold text-secondary">Project Filter Tabs</span>
+                                <button type="button" class="btn btn-sm btn-outline-primary" data-add-slugpair="${p}.filters">+ Add Filter</button>
+                            </div>
+                            ${ex.filters.map((f, fi) => `
+                                <div class="row g-2 mb-1">
+                                    <div class="col-md-5"><input type="text" class="form-control form-control-sm" value="${esc(f.slug)}" data-json-path="${p}.filters.${fi}.slug" placeholder="slug"></div>
+                                    <div class="col-md-6"><input type="text" class="form-control form-control-sm" value="${esc(f.label)}" data-json-path="${p}.filters.${fi}.label" placeholder="label"></div>
+                                    <div class="col-md-1 text-end"><button type="button" class="btn btn-sm btn-outline-danger" data-del-item="${p}.filters:${fi}"><i class="fa-solid fa-trash"></i></button></div>
+                                </div>
+                            `).join('')}
+                        </div>`;
+                }
+                if (Array.isArray(ex.categories)) {
+                    html += `
+                        <div class="sub-box">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="small fw-bold text-secondary">Blog Category Filter Buttons</span>
+                                <button type="button" class="btn btn-sm btn-outline-primary" data-add-slugpair="${p}.categories">+ Add Category</button>
+                            </div>
+                            ${ex.categories.map((c, ci) => `
+                                <div class="row g-2 mb-1">
+                                    <div class="col-md-5"><input type="text" class="form-control form-control-sm" value="${esc(c.slug)}" data-json-path="${p}.categories.${ci}.slug" placeholder="slug"></div>
+                                    <div class="col-md-6"><input type="text" class="form-control form-control-sm" value="${esc(c.label)}" data-json-path="${p}.categories.${ci}.label" placeholder="label"></div>
+                                    <div class="col-md-1 text-end"><button type="button" class="btn btn-sm btn-outline-danger" data-del-item="${p}.categories:${ci}"><i class="fa-solid fa-trash"></i></button></div>
+                                </div>
+                            `).join('')}
+                        </div>`;
+                }
+                if (Object.prototype.hasOwnProperty.call(ex, 'officeCardTitle')) {
+                    html += `
+                        <div class="sub-box">
+                            <div class="row g-2">
+                                <div class="col-md-3"><label class="form-label">Office Card Title</label><input type="text" class="form-control form-control-sm" value="${esc(ex.officeCardTitle)}" data-json-path="${p}.officeCardTitle"></div>
+                                <div class="col-md-3"><label class="form-label">Email Card Title</label><input type="text" class="form-control form-control-sm" value="${esc(ex.emailCardTitle)}" data-json-path="${p}.emailCardTitle"></div>
+                                <div class="col-md-3"><label class="form-label">Phone Card Title</label><input type="text" class="form-control form-control-sm" value="${esc(ex.phoneCardTitle)}" data-json-path="${p}.phoneCardTitle"></div>
+                                <div class="col-md-3"><label class="form-label">Hours Card Title</label><input type="text" class="form-control form-control-sm" value="${esc(ex.hoursCardTitle)}" data-json-path="${p}.hoursCardTitle"></div>
+                                <div class="col-md-4"><label class="form-label">Map Eyebrow</label><input type="text" class="form-control form-control-sm" value="${esc(ex.mapEyebrow)}" data-json-path="${p}.mapEyebrow"></div>
+                                <div class="col-md-4"><label class="form-label">Map Title</label><input type="text" class="form-control form-control-sm" value="${esc(ex.mapTitle)}" data-json-path="${p}.mapTitle"></div>
+                                <div class="col-md-4"><label class="form-label">Map Highlight Word</label><input type="text" class="form-control form-control-sm" value="${esc(ex.mapHighlightWord)}" data-json-path="${p}.mapHighlightWord"></div>
+                            </div>
+                        </div>`;
+                }
+
+                return html;
+            }
+
+            function getByPath(path) {
+                const parts = path.split('.');
+                let cur = PAGES;
+                for (const key of parts) cur = cur[key];
+                return cur;
+            }
+
+            function setByPath(path, val) {
+                const parts = path.split('.');
+                let cur = PAGES;
+                for (let i = 0; i < parts.length - 1; i++) cur = cur[parts[i]];
+                cur[parts[parts.length - 1]] = val;
+            }
+
+            function renderSections() {
+                const list = (PAGES[activeSlug] || []).sort((a, b) => a.sortOrder - b.sortOrder);
+                const container = document.getElementById('sectionsContainer');
+
+                container.innerHTML = list.map((sec, sIdx) => {
+                    const collapseId = `secBody_${sIdx}`;
+                    const p = `${activeSlug}.${sIdx}`;
+                    const isSeo = sec.sectionKey === 'seo';
+
+                    return `
+                        <div class="section-card">
+                            <div class="section-card-head" data-bs-toggle="collapse" data-bs-target="#${collapseId}">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="section-key-pill">${esc(sec.sectionKey)}</span>
+                                    <strong class="text-dark">${esc(sec.title || sec.seoTitle || sec.subtitle || sec.sectionKey)}</strong>
+                                </div>
+                                <div class="d-flex align-items-center gap-3">
+                                    <span class="badge bg-light text-secondary border">Order: ${sec.sortOrder}</span>
+                                    <span class="badge ${sec.isVisible ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'}">${sec.isVisible ? 'Visible' : 'Hidden'}</span>
+                                    <i class="fa-solid fa-chevron-down text-secondary small"></i>
+                                </div>
+                            </div>
+                            <div id="${collapseId}" class="collapse ${sIdx <= 1 ? 'show' : ''}">
+                                <div class="section-card-body">
+                                    <div class="row g-3 mb-3">
+                                        <div class="col-md-3">
+                                            <label class="form-label">Sort Order</label>
+                                            <input type="number" min="0" class="form-control form-control-sm" value="${sec.sortOrder}" data-json-path="${p}.sortOrder" data-as-num="1">
+                                        </div>
+                                        <div class="col-md-3 d-flex align-items-end">
+                                            <div class="form-check form-switch mb-1">
+                                                <input class="form-check-input" type="checkbox" id="vis_${sIdx}" ${sec.isVisible ? 'checked' : ''} data-bool-path="${p}.isVisible">
+                                                <label class="form-check-label small fw-semibold" for="vis_${sIdx}">Section Visible</label>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    ${isSeo ? `
+                                        <div class="row g-3 mb-3">
+                                            <div class="col-md-6"><label class="form-label">SEO Title</label><input type="text" class="form-control form-control-sm" value="${esc(sec.seoTitle)}" data-json-path="${p}.seoTitle"></div>
+                                            <div class="col-md-6"><label class="form-label">Canonical Path</label><input type="text" class="form-control form-control-sm" value="${esc(sec.seoPath)}" data-json-path="${p}.seoPath"></div>
+                                            <div class="col-12"><label class="form-label">SEO Meta Description</label><textarea class="form-control form-control-sm" rows="2" data-json-path="${p}.seoDescription">${esc(sec.seoDescription)}</textarea></div>
+                                        </div>
+                                    ` : `
+                                        <div class="row g-3 mb-3">
+                                            ${sec.eyebrow !== null ? `<div class="col-md-4"><label class="form-label">Eyebrow</label><input type="text" class="form-control form-control-sm" value="${esc(sec.eyebrow)}" data-json-path="${p}.eyebrow"></div>` : ''}
+                                            ${sec.title !== null ? `<div class="col-md-${sec.eyebrow !== null ? '8' : '12'}"><label class="form-label">Title</label><input type="text" class="form-control form-control-sm" value="${esc(sec.title)}" data-json-path="${p}.title"></div>` : ''}
+                                            ${sec.subtitle !== null ? `<div class="col-12"><label class="form-label">Subtitle / Lead</label><textarea class="form-control form-control-sm" rows="2" data-json-path="${p}.subtitle">${esc(sec.subtitle)}</textarea></div>` : ''}
+                                        </div>
+                                        ${(sec.ctaPrimary || sec.ctaSecondary) ? `
+                                            <div class="row g-3 mb-3">
+                                                ${sec.ctaPrimary ? `
+                                                    <div class="col-md-3"><label class="form-label">Primary CTA Label</label><input type="text" class="form-control form-control-sm" value="${esc(sec.ctaPrimary.label)}" data-json-path="${p}.ctaPrimary.label"></div>
+                                                    <div class="col-md-3"><label class="form-label">Primary CTA Route</label><input type="text" class="form-control form-control-sm" value="${esc(sec.ctaPrimary.to)}" data-json-path="${p}.ctaPrimary.to"></div>
+                                                ` : ''}
+                                                ${sec.ctaSecondary ? `
+                                                    <div class="col-md-3"><label class="form-label">Secondary CTA Label</label><input type="text" class="form-control form-control-sm" value="${esc(sec.ctaSecondary.label)}" data-json-path="${p}.ctaSecondary.label"></div>
+                                                    <div class="col-md-3"><label class="form-label">Secondary CTA Route</label><input type="text" class="form-control form-control-sm" value="${esc(sec.ctaSecondary.to)}" data-json-path="${p}.ctaSecondary.to"></div>
+                                                ` : ''}
+                                            </div>
+                                        ` : ''}
+                                        ${renderExtraEditors(sec, sIdx)}
+                                    `}
+
+                                    <div class="d-flex justify-content-end">
+                                        <button type="button" class="btn btn-sm btn-brand-admin" data-save-section="${sIdx}">
+                                            <i class="fa-solid fa-floppy-disk me-1"></i> Save Section
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                bindSectionListeners(container);
+            }
+
+            function bindSectionListeners(container) {
+                container.querySelectorAll('[data-json-path]').forEach((el) => {
+                    el.addEventListener('input', () => {
+                        const val = el.dataset.asNum ? Number(el.value || 0) : el.value;
+                        setByPath(el.dataset.jsonPath, val);
+                    });
+                });
+                container.querySelectorAll('[data-bool-path]').forEach((chk) => {
+                    chk.addEventListener('change', () => setByPath(chk.dataset.boolPath, chk.checked));
+                });
+                container.querySelectorAll('[data-csv-path]').forEach((inp) => {
+                    inp.addEventListener('input', () => {
+                        setByPath(inp.dataset.csvPath, inp.value.split(',').map((s) => s.trim()).filter(Boolean));
+                    });
+                });
+                container.querySelectorAll('[data-del-item]').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        const [path, idx] = btn.dataset.delItem.split(':');
+                        getByPath(path).splice(Number(idx), 1);
+                        renderSections();
+                    });
+                });
+                container.querySelectorAll('[data-add-str]').forEach((btn) => {
+                    btn.addEventListener('click', () => { getByPath(btn.dataset.addStr).push('New Badge'); renderSections(); });
+                });
+                container.querySelectorAll('[data-add-chip]').forEach((btn) => {
+                    btn.addEventListener('click', () => { getByPath(btn.dataset.addChip).push({ icon: 'fa-solid fa-code', name: 'New Tech' }); renderSections(); });
+                });
+                container.querySelectorAll('[data-add-stat]').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        const vkey = btn.dataset.vkey;
+                        getByPath(btn.dataset.addStat).push({ [vkey]: vkey === 'value' ? 10 : '10', unit: '+', label: 'New Metric' });
+                        renderSections();
+                    });
+                });
+                container.querySelectorAll('[data-add-item]').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        const nk = btn.dataset.nameKey;
+                        const numk = btn.dataset.numKey;
+                        const obj = numk ? { [numk]: '05', [nk]: 'Step', text: 'Description' } : { icon: 'fa-solid fa-star', [nk]: 'Title', text: 'Description' };
+                        getByPath(btn.dataset.addItem).push(obj);
+                        renderSections();
+                    });
+                });
+                container.querySelectorAll('[data-add-eng]').forEach((btn) => {
+                    btn.addEventListener('click', () => { getByPath(btn.dataset.addEng).push({ icon: 'fa-solid fa-handshake', title: 'New Model', text: 'Description', points: ['Point 1'] }); renderSections(); });
+                });
+                container.querySelectorAll('[data-add-group]').forEach((btn) => {
+                    btn.addEventListener('click', () => { getByPath(btn.dataset.addGroup).push({ label: 'New Group', items: [] }); renderSections(); });
+                });
+                container.querySelectorAll('[data-add-cmp]').forEach((btn) => {
+                    btn.addEventListener('click', () => { getByPath(btn.dataset.addCmp).push({ feature: 'New Comparison Point', us: true, them: false }); renderSections(); });
+                });
+                container.querySelectorAll('[data-add-slugpair]').forEach((btn) => {
+                    btn.addEventListener('click', () => { getByPath(btn.dataset.addSlugpair).push({ slug: 'new-slug', label: 'New Label' }); renderSections(); });
+                });
+                container.querySelectorAll('[data-save-section]').forEach((btn) => {
+                    btn.addEventListener('click', async () => {
+                        const sec = PAGES[activeSlug][Number(btn.dataset.saveSection)];
+                        const res = await fetch(`/admin/api/cms/pages/${encodeURIComponent(activeSlug)}/sections/${encodeURIComponent(sec.sectionKey)}`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                eyebrow: sec.eyebrow,
+                                title: sec.title,
+                                subtitle: sec.subtitle,
+                                ctaPrimary: sec.ctaPrimary,
+                                ctaSecondary: sec.ctaSecondary,
+                                seoTitle: sec.seoTitle,
+                                seoDescription: sec.seoDescription,
+                                seoPath: sec.seoPath,
+                                extraJson: sec.extraJson,
+                                sortOrder: Number(sec.sortOrder),
+                                isVisible: Boolean(sec.isVisible),
+                            }),
+                        });
+                        const json = await res.json().catch(() => ({}));
+                        if (res.ok && json.success) {
+                            showToast(`Saved ${activeSlug} / ${sec.sectionKey}`);
+                            renderSections();
+                        } else {
+                            showToast(json?.error?.message || 'Failed to save section', 'error');
+                        }
+                    });
+                });
+            }
+
+            renderTabs();
+            renderSections();
+        })();
+    </script>
+</body>
+
+</html>

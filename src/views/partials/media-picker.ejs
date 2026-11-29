@@ -1,0 +1,119 @@
+<!-- Shared Media Picker Modal -->
+<div class="modal fade" id="mediaPickerModal" tabindex="-1" aria-labelledby="mediaPickerLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content border-0 rounded-4 shadow">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title fw-bold" id="mediaPickerLabel">
+                    <i class="fa-solid fa-images me-2 text-primary"></i>Media Library
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="mediaPickerUploadForm" class="d-flex flex-wrap gap-2 align-items-center mb-3 p-3 rounded-3 bg-light border">
+                    <label for="mediaPickerFileInput" class="visually-hidden">Choose image file</label>
+                    <input type="file" id="mediaPickerFileInput" class="form-control form-control-sm" style="max-width: 280px" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif" required>
+                    <label for="mediaPickerFolderInput" class="visually-hidden">Target folder</label>
+                    <input type="text" id="mediaPickerFolderInput" class="form-control form-control-sm" style="max-width: 140px" placeholder="folder (e.g. logos)" value="general">
+                    <button type="submit" class="btn btn-sm btn-brand-admin">
+                        <i class="fa-solid fa-upload me-1" aria-hidden="true"></i> Upload
+                    </button>
+                </form>
+                <div id="mediaPickerError" class="alert alert-danger py-2 small d-none" role="alert"></div>
+                <div id="mediaPickerGrid" class="row g-3" aria-live="polite">
+                    <div class="col-12 text-center text-secondary py-4">Loading media...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        let targetInputId = null;
+        let targetPreviewId = null;
+
+        function escHtml(v) {
+            return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        async function loadPickerMedia() {
+            const grid = document.getElementById('mediaPickerGrid');
+            grid.innerHTML = '<div class="col-12 text-center text-secondary py-4">Loading media...</div>';
+            try {
+                const res = await fetch('/admin/api/media');
+                const json = await res.json();
+                const items = json.data || [];
+                if (!items.length) {
+                    grid.innerHTML = '<div class="col-12 text-center text-secondary py-4">No uploaded images yet. Upload one above!</div>';
+                    return;
+                }
+                grid.innerHTML = items.map((item) => `
+                    <div class="col-6 col-md-4 col-lg-3">
+                        <div class="border rounded-3 p-2 h-100 d-flex flex-column bg-white">
+                            <div class="bg-light rounded-2 d-flex align-items-center justify-content-center mb-2" style="height: 100px; overflow: hidden;">
+                                <img src="${escHtml(item.url)}" alt="${escHtml(item.originalName)}" style="max-width:100%; max-height:100%; object-fit:contain;">
+                            </div>
+                            <div class="small fw-semibold text-truncate mb-1" title="${escHtml(item.originalName)}">${escHtml(item.originalName)}</div>
+                            <div class="text-muted mb-2" style="font-size: .72rem;">${escHtml(item.folder)}</div>
+                            <button type="button" class="btn btn-sm btn-outline-primary mt-auto w-100" data-pick-url="${escHtml(item.url)}">Select</button>
+                        </div>
+                    </div>
+                `).join('');
+                grid.querySelectorAll('[data-pick-url]').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        const url = btn.getAttribute('data-pick-url');
+                        if (targetInputId) {
+                            const inp = document.getElementById(targetInputId);
+                            if (inp) {
+                                inp.value = url;
+                                inp.dispatchEvent(new Event('input', { bubbles: true }));
+                            }
+                        }
+                        if (targetPreviewId) {
+                            const img = document.getElementById(targetPreviewId);
+                            if (img) img.src = url;
+                        }
+                        const modalEl = document.getElementById('mediaPickerModal');
+                        bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+                    });
+                });
+            } catch {
+                grid.innerHTML = '<div class="col-12 text-center text-danger py-4">Failed to load media library.</div>';
+            }
+        }
+
+        window.openMediaPicker = function (inputId, previewId) {
+            targetInputId = inputId;
+            targetPreviewId = previewId || null;
+            const modalEl = document.getElementById('mediaPickerModal');
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            loadPickerMedia();
+        };
+
+        document.getElementById('mediaPickerUploadForm')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const errEl = document.getElementById('mediaPickerError');
+            if (errEl) {
+                errEl.classList.add('d-none');
+                errEl.textContent = '';
+            }
+            const fileInput = document.getElementById('mediaPickerFileInput');
+            const folderInput = document.getElementById('mediaPickerFolderInput');
+            if (!fileInput.files.length) return;
+            const fd = new FormData();
+            fd.append('file', fileInput.files[0]);
+            fd.append('folder', folderInput.value.trim() || 'general');
+            const res = await fetch('/admin/api/media', { method: 'POST', body: fd });
+            if (res.ok) {
+                fileInput.value = '';
+                await loadPickerMedia();
+            } else {
+                const err = await res.json().catch(() => ({}));
+                if (errEl) {
+                    errEl.textContent = err?.error?.message || 'Upload failed';
+                    errEl.classList.remove('d-none');
+                }
+            }
+        });
+    })();
+</script>

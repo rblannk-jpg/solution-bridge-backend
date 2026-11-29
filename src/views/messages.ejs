@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contact Messages | SolutionBridge Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --sb-bg: #f6f7f5;
+            --sb-surface: #ffffff;
+            --sb-border: #e6e8e4;
+            --sb-border-subtle: #f0f2ee;
+            --sb-ink: #111827;
+            --sb-ink-muted: #64748b;
+            --sb-ink-light: #94a3b8;
+            --sb-teal: #0f766e;
+            --sb-teal-soft: #e2f2ef;
+            --sb-teal-hover: #0b5d56;
+            --sb-blue: #0284c7;
+            --sb-blue-soft: #e0f2fe;
+            --sb-amber: #d97706;
+            --sb-amber-soft: #fef3c7;
+            --sb-green: #16a34a;
+            --sb-green-soft: #dcfce7;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+
+        body {
+            background: var(--sb-bg) !important;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            color: var(--sb-ink);
+            min-height: 100vh;
+        }
+
+        .dashboard-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.35rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .dash-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--sb-ink);
+            letter-spacing: -0.02em;
+            margin: 0;
+        }
+        .dash-subtitle {
+            font-size: 0.85rem;
+            color: var(--sb-ink-muted);
+            margin: 0.2rem 0 0;
+        }
+
+        /* ── Filter bar ───────────────────────────────────── */
+        .filter-bar {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            background: var(--sb-surface);
+            border: 1px solid var(--sb-border);
+            border-radius: 10px;
+            padding: 0.45rem 0.85rem;
+            margin-bottom: 1.35rem;
+            flex-wrap: wrap;
+        }
+        .filter-label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--sb-ink-light);
+            white-space: nowrap;
+            margin-right: 0.25rem;
+        }
+        .filter-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+            border: 1px solid transparent;
+            background: #fafaf8;
+            color: var(--sb-ink-muted);
+        }
+        .filter-chip .fc-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; display: inline-block; }
+        .filter-chip.all-chip { background: #f1f5f9; color: var(--sb-ink-muted); }
+        .filter-chip.all-chip.active { background: var(--sb-teal); color: #fff; border-color: var(--sb-teal); }
+        .filter-count { font-size: 0.74rem; color: var(--sb-ink-light); font-weight: 600; margin-left: 0.25rem; }
+
+        .btn-manage-tags {
+            margin-left: auto;
+            background: var(--sb-teal);
+            color: #fff;
+            border: none;
+            font-weight: 600;
+            font-size: 0.82rem;
+            padding: 0.45rem 0.95rem;
+            border-radius: 8px;
+            transition: background-color 0.15s;
+            white-space: nowrap;
+        }
+        .btn-manage-tags:hover { background: var(--sb-teal-hover); color: #fff; }
+
+        /* ── Card / table ─────────────────────────────────── */
+        .dash-card {
+            border: 1px solid var(--sb-border);
+            border-radius: 14px;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02);
+            overflow: hidden;
+            background: var(--sb-surface);
+        }
+        .table { margin-bottom: 0; font-size: 0.84rem; }
+        .table thead { background: #fafaf8; }
+        .table th {
+            font-weight: 700;
+            color: var(--sb-ink-light);
+            text-transform: uppercase;
+            font-size: 0.72rem;
+            letter-spacing: 0.05em;
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid var(--sb-border);
+        }
+        .table td { vertical-align: middle; padding: 0.8rem 1rem; font-size: 0.85rem; border-color: var(--sb-border-subtle); }
+        .table tbody tr { transition: background 0.15s; }
+        .table tbody tr:hover { background: #fafaf8; }
+
+        .status-pill { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.6rem; border-radius: 9999px; font-size: 0.7rem; font-weight: 600; background: var(--sb-green-soft); color: var(--sb-green); }
+
+        /* ── Hex color pills ──────────────────────────────── */
+        .tag-badge { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.55rem; border-radius: 9999px; font-size: 0.68rem; font-weight: 600; line-height: 1.2; }
+        .tag-badge .remove-tag { font-size: 0.62rem; opacity: 0.7; cursor: pointer; background: none; border: none; color: inherit; padding: 0; line-height: 1; }
+        .tag-badge .remove-tag:hover { opacity: 1; }
+
+        /* ── Add-tag autocomplete ─────────────────────────── */
+        .add-tag-btn { background: #fafaf8; border: 1px dashed var(--sb-border); border-radius: 9999px; padding: 0.18rem 0.55rem; font-size: 0.68rem; color: var(--sb-ink-muted); cursor: pointer; transition: all 0.15s; }
+        .add-tag-btn:hover { background: var(--sb-teal-soft); color: var(--sb-teal); border-color: var(--sb-teal); }
+        .assign-menu { min-width: 230px; padding: 0.5rem; }
+        .assign-search { border: 1px solid var(--sb-border); border-radius: 6px; font-size: 0.82rem; padding: 0.35rem 0.6rem; width: 100%; margin-bottom: 0.4rem; }
+        .assign-search:focus { outline: none; border-color: var(--sb-teal); box-shadow: 0 0 0 2px var(--sb-teal-soft); }
+        .assign-list { list-style: none; margin: 0; padding: 0; max-height: 210px; overflow-y: auto; }
+        .assign-item { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.5rem; border-radius: 6px; cursor: pointer; font-size: 0.82rem; }
+        .assign-item:hover { background: #fafaf8; }
+        .assign-item .swatch { width: 0.7rem; height: 0.7rem; border-radius: 50%; flex: 0 0 auto; }
+        .assign-item.create-item { color: var(--sb-teal); font-weight: 600; }
+        .assign-empty { color: var(--sb-ink-light); font-size: 0.8rem; padding: 0.4rem 0.5rem; }
+
+        .empty-state { text-align: center; padding: 3.5rem; color: var(--sb-ink-light); }
+        .empty-state i { font-size: 2.5rem; margin-bottom: 1rem; color: #cbd5e1; }
+
+        /* ── Tag CRUD modal ───────────────────────────────── */
+        .tag-list-item { display: flex; align-items: center; justify-content: space-between; padding: 0.55rem 0.75rem; border-radius: 8px; background: #fafaf8; border: 1px solid var(--sb-border-subtle); margin-bottom: 0.4rem; transition: background 0.15s; }
+        .tag-list-item:hover { background: #f0f2ee; }
+        .tag-swatch { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+        .preset-swatches { display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center; }
+        .preset-swatch { width: 24px; height: 24px; border-radius: 50%; cursor: pointer; border: 3px solid transparent; transition: border-color 0.15s; }
+        .preset-swatch.active { border-color: var(--sb-ink); box-shadow: 0 0 0 2px #fff, 0 0 0 4px currentColor; }
+        #tagColorInput { width: 40px; height: 32px; padding: 0; border: 1px solid var(--sb-border); border-radius: 6px; cursor: pointer; background: #fff; }
+
+        .toast-container { position: fixed; top: 1.25rem; right: 1.25rem; z-index: 9999; }
+        .toast { border-radius: 10px; }
+    </style>
+</head>
+
+<body>
+    <%
+        // Server-side contrast helper: pick readable text color for a hex fill.
+        const contrastText = (hex) => {
+            const h = String(hex || '#0284c7').replace('#', '');
+            const r = parseInt(h.substr(0, 2), 16), g = parseInt(h.substr(2, 2), 16), b = parseInt(h.substr(4, 2), 16);
+            const L = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+            return L > 0.6 ? '#0f172a' : '#ffffff';
+        };
+        const pillStyle = (hex) => `background:${hex};color:${contrastText(hex)}`;
+    %>
+    <%- include('partials/admin-nav', { activeNav: 'messages', fluid: false }) %>
+
+    <main class="container pb-5">
+
+        <!-- ── Header ─────────────────────────────────────────── -->
+        <div class="dashboard-header">
+            <div>
+                <h1 class="h2 fw-bold mb-1">Messages Center</h1>
+                <p class="text-secondary small mb-0">Review and manage all incoming contact messages</p>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge rounded-pill py-2 px-3" style="background:var(--sb-teal);color:#fff;">
+                    <i class="fa-solid fa-envelope me-1"></i> <span><%= messages.length %></span> Messages
+                </span>
+            </div>
+        </div>
+
+        <!-- ── Filter bar (instant, client-side, multi-select) ── -->
+        <div class="filter-bar">
+            <span class="filter-label"><i class="fa-solid fa-tag me-1"></i> Filter by Tag</span>
+            <button type="button" class="filter-chip all-chip active" id="chip-all" onclick="clearFilter()">
+                <i class="fa-solid fa-list"></i> All
+            </button>
+            <span id="filterChips" class="d-inline-flex flex-wrap gap-2"></span>
+            <span class="filter-count" id="filterCount"></span>
+            <button class="btn-manage-tags ms-auto" data-bs-toggle="modal" data-bs-target="#tagCrudModal">
+                <i class="fa-solid fa-tags me-1"></i> Manage Tags
+            </button>
+        </div>
+
+        <!-- ── Messages table ─────────────────────────────────── -->
+        <div class="card">
+            <div class="table-responsive">
+                <table class="table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Sender</th>
+                            <th>Topic</th>
+                            <th>Tags</th>
+                            <th>Date</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="messagesBody">
+                        <% messages.forEach(msg => { %>
+                        <tr data-msg-row="<%= msg.id %>" data-tag-ids="<%= msg.tags.map(t => t.id).join(',') %>">
+                            <td>
+                                <div class="fw-bold text-dark"><%= msg.name %></div>
+                                <div class="small text-secondary"><i class="fa-solid fa-envelope me-1"></i> <span><%= msg.email %></span></div>
+                                <div class="small text-secondary"><i class="fa-brands fa-whatsapp me-1 text-success"></i> <span><%= msg.phoneNumber %></span></div>
+                            </td>
+                            <td><div class="text-truncate" style="max-width:220px;"><%= msg.subject %></div></td>
+
+                            <!-- Tags + autocomplete assignment -->
+                            <td style="min-width:190px;">
+                                <div class="d-flex flex-wrap gap-1 align-items-center" id="tags-row-<%= msg.id %>">
+                                    <% msg.tags.forEach(tg => { %>
+                                        <span class="tag-badge" data-tag-id="<%= tg.id %>" style="<%= pillStyle(tg.color) %>">
+                                            <span><%= tg.name %></span>
+                                            <button type="button" class="remove-tag" onclick="removeTag(<%= msg.id %>, <%= tg.id %>, this)" aria-label="Remove tag <%= tg.name %>" title="Remove tag">✕</button>
+                                        </span>
+                                    <% }); %>
+                                    <div class="dropdown d-inline-block">
+                                        <button class="add-tag-btn" type="button" data-bs-toggle="dropdown"
+                                            data-bs-auto-close="outside" aria-expanded="false"
+                                            data-msg-id="<%= msg.id %>">
+                                            <i class="fa-solid fa-plus"></i>
+                                        </button>
+                                        <div class="dropdown-menu dropdown-menu-end shadow border-0 rounded-3 assign-menu">
+                                            <input type="text" class="assign-search" placeholder="Search or create tag…"
+                                                id="assign-input-<%= msg.id %>" oninput="renderAssignMenu(<%= msg.id %>)"
+                                                onkeydown="assignKeydown(event, <%= msg.id %>)" autocomplete="off">
+                                            <ul class="assign-list" id="assign-list-<%= msg.id %>"></ul>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <td class="text-secondary"><%= new Date(msg.createdAt).toLocaleString('en-US', { month:'short', day:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit', hour12:false }) %></td>
+                            <td><span class="status-pill"><i class="fa-solid fa-circle" style="font-size:.45rem"></i> Received</span></td>
+                            <td>
+                                <button class="btn btn-sm btn-light border text-primary" data-bs-toggle="modal" data-bs-target="#viewModal<%= msg.id %>">
+                                    <i class="fa-solid fa-eye"></i> View
+                                </button>
+                                <div class="modal fade" id="viewModal<%= msg.id %>" tabindex="-1" aria-hidden="true">
+                                    <div class="modal-dialog modal-dialog-centered">
+                                        <div class="modal-content border-0 rounded-4">
+                                            <div class="modal-header border-0 pb-0">
+                                                <h5 class="modal-title fw-bold">Message Details</h5>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                            </div>
+                                            <div class="modal-body p-4">
+                                                <div class="mb-3">
+                                                    <label class="small text-secondary text-uppercase fw-bold mb-1">Subject</label>
+                                                    <p class="fw-bold"><%= msg.subject %></p>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="small text-secondary text-uppercase fw-bold mb-1">Contact Details</label>
+                                                    <div class="small">
+                                                        <span class="text-secondary">Email:</span> <span><%= msg.email %></span><br>
+                                                        <span class="text-secondary">WhatsApp/Phone:</span> <span><%= msg.phoneNumber %></span>
+                                                    </div>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="small text-secondary text-uppercase fw-bold mb-1">Tags</label>
+                                                    <div class="d-flex flex-wrap gap-1">
+                                                        <% msg.tags.forEach(tg => { %>
+                                                            <span class="tag-badge" style="<%= pillStyle(tg.color) %>"><%= tg.name %></span>
+                                                        <% }); %>
+                                                        <% if (msg.tags.length === 0) { %><span class="text-secondary small">No tags</span><% } %>
+                                                    </div>
+                                                </div>
+                                                <div class="mb-4">
+                                                    <label class="small text-secondary text-uppercase fw-bold mb-1">Message Body</label>
+                                                    <div class="p-3 bg-light rounded-3 text-break"><%= msg.message %></div>
+                                                </div>
+                                                <div class="d-flex justify-content-between align-items-center">
+                                                    <span class="small text-secondary">Sent by <%= msg.name %> (<%= msg.email %>)</span>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer border-0 pt-0">
+                                                <button type="button" class="btn btn-secondary px-4 rounded-pill" data-bs-dismiss="modal">Close</button>
+                                                <a href="mailto:<%= msg.email %>" class="btn btn-primary px-4 rounded-pill"><i class="fa-solid fa-reply me-1"></i> Reply</a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                        <% }); %>
+
+                        <tr id="noMatchRow" style="display:none">
+                            <td colspan="6" class="empty-state">
+                                <i class="fa-solid fa-filter d-block"></i>
+                                <p class="mb-0 fw-semibold">No messages match the selected tags</p>
+                            </td>
+                        </tr>
+
+                        <% if (messages.length === 0) { %>
+                        <tr>
+                            <td colspan="6" class="empty-state">
+                                <i class="fa-solid fa-inbox d-block"></i>
+                                <p class="mb-0 fw-semibold">No messages found</p>
+                                <span class="small text-secondary">New submissions will appear here automatically.</span>
+                            </td>
+                        </tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- ══ TAG CRUD MODAL ══════════════════════════════════════ -->
+    <div class="modal fade" id="tagCrudModal" tabindex="-1" aria-labelledby="tagCrudModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" style="max-width:520px">
+            <div class="modal-content border-0 rounded-4">
+                <div class="modal-header border-0 pb-0 pt-4 px-4">
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0" id="tagCrudModalLabel"><i class="fa-solid fa-tags me-2" style="color:#667eea"></i>Manage Tags</h5>
+                        <p class="small text-secondary mb-0 mt-1">Create, edit, or delete tags with custom colors</p>
+                    </div>
+                    <button type="button" class="btn-close ms-auto" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body px-4 pb-2 pt-3">
+                    <div class="p-3 rounded-3 mb-3" style="background:#f8fafc;border:1px solid #e2e8f0">
+                        <p class="small fw-bold text-secondary text-uppercase mb-2" style="letter-spacing:.06em;font-size:.72rem" id="formHeading"><i class="fa-solid fa-plus me-1"></i> New Tag</p>
+                        <div class="d-flex gap-2 align-items-center mb-3">
+                            <input type="text" id="tagNameInput" class="form-control form-control-sm rounded-pill" placeholder="Tag name e.g. Enterprise" style="flex:1">
+                            <input type="hidden" id="editTagId" value="">
+                        </div>
+                        <div class="mb-3">
+                            <span class="small text-secondary fw-semibold" style="font-size:.75rem">Color</span>
+                            <div class="d-flex align-items-center gap-2 mt-1">
+                                <input type="color" id="tagColorInput" value="#0284c7" oninput="onColorInput()">
+                                <span class="preset-swatches" id="presetSwatches"></span>
+                            </div>
+                            <div class="mt-2">
+                                <span class="tag-badge" id="colorPreview" style="background:#0284c7;color:#fff">Preview</span>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-sm px-3 rounded-pill fw-semibold text-white" style="background:linear-gradient(135deg,#667eea,#764ba2)" onclick="saveTag()"><i class="fa-solid fa-floppy-disk me-1"></i> Save</button>
+                            <button class="btn btn-sm btn-light rounded-pill" id="cancelEditBtn" onclick="cancelEdit()" style="display:none">Cancel</button>
+                        </div>
+                    </div>
+
+                    <p class="small fw-bold text-secondary text-uppercase mb-2" style="letter-spacing:.06em;font-size:.72rem"><i class="fa-solid fa-list me-1"></i> Existing Tags</p>
+                    <div id="tagListContainer" style="max-height:260px;overflow-y:auto;">
+                        <div class="text-secondary small text-center py-3" id="noTagsMsg" style="display:none">No tags yet. Create your first tag above!</div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 px-4 pb-4 pt-2">
+                    <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Done</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container">
+        <div id="appToast" class="toast align-items-center text-white border-0" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body fw-semibold" id="toastMsg">Done!</div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        /*<![CDATA[*/
+        // ── Shared client state ───────────────────────────────
+        let ALL_TAGS = <%- JSON.stringify(allTags.map(t => ({ id: t.id, name: t.name, color: t.color }))) %>;
+        const PRESETS = <%- JSON.stringify(colorPresets) %>;
+        const selectedTagIds = new Set();
+
+        function jsonHeaders() { return { 'Content-Type': 'application/json' }; }
+        function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+        function contrastText(hex) {
+            const h = String(hex || '#0284c7').replace('#', '');
+            const r = parseInt(h.substr(0, 2), 16), g = parseInt(h.substr(2, 2), 16), b = parseInt(h.substr(4, 2), 16);
+            return ((0.299 * r + 0.587 * g + 0.114 * b) / 255) > 0.6 ? '#0f172a' : '#ffffff';
+        }
+        function pillStyle(hex) { return `background:${hex};color:${contrastText(hex)}`; }
+        function tagById(id) { return ALL_TAGS.find(t => t.id === Number(id)); }
+        function showToast(msg, type = 'success') {
+            const el = document.getElementById('appToast');
+            el.className = 'toast align-items-center text-white border-0 bg-' + (type === 'success' ? 'success' : 'danger');
+            document.getElementById('toastMsg').textContent = msg;
+            new bootstrap.Toast(el, { delay: 2600 }).show();
+        }
+
+        // ══ INSTANT CLIENT-SIDE FILTERING ═════════════════════
+        function rowTagIds(tr) {
+            return [...tr.querySelectorAll('.tag-badge[data-tag-id]')].map(b => Number(b.dataset.tagId));
+        }
+        function applyFilter() {
+            const rows = document.querySelectorAll('tr[data-msg-row]');
+            let visible = 0;
+            rows.forEach(tr => {
+                const ids = rowTagIds(tr);
+                const match = selectedTagIds.size === 0 || ids.some(id => selectedTagIds.has(id));
+                tr.style.display = match ? '' : 'none';
+                if (match) visible++;
+            });
+            document.getElementById('chip-all').classList.toggle('active', selectedTagIds.size === 0);
+            const noMatch = document.getElementById('noMatchRow');
+            if (noMatch) noMatch.style.display = (visible === 0 && rows.length > 0) ? '' : 'none';
+            const count = document.getElementById('filterCount');
+            count.textContent = selectedTagIds.size === 0 ? '' : `${visible} of ${rows.length} shown`;
+        }
+        function clearFilter() { selectedTagIds.clear(); renderFilterChips(); applyFilter(); }
+        function toggleFilter(id) {
+            id = Number(id);
+            if (selectedTagIds.has(id)) selectedTagIds.delete(id); else selectedTagIds.add(id);
+            renderFilterChips(); applyFilter();
+        }
+        function renderFilterChips() {
+            const wrap = document.getElementById('filterChips');
+            wrap.innerHTML = ALL_TAGS.map(t => {
+                const on = selectedTagIds.has(t.id);
+                const style = on ? pillStyle(t.color) + `;border-color:${t.color}` : '';
+                return `<button type="button" class="filter-chip" style="${style}" onclick="toggleFilter(${t.id})">
+                    <span class="fc-dot" style="background:${t.color}"></span>${escapeHtml(t.name)}${on ? ' ✓' : ''}
+                </button>`;
+            }).join('');
+        }
+
+        // ══ AUTOCOMPLETE TAG ASSIGNMENT ═══════════════════════
+        function assignedIdsFor(msgId) {
+            const row = document.getElementById(`tags-row-${msgId}`);
+            return new Set([...row.querySelectorAll('.tag-badge[data-tag-id]')].map(b => Number(b.dataset.tagId)));
+        }
+        function renderAssignMenu(msgId) {
+            const input = document.getElementById(`assign-input-${msgId}`);
+            const list = document.getElementById(`assign-list-${msgId}`);
+            const q = input.value.trim().toLowerCase();
+            const assigned = assignedIdsFor(msgId);
+            const matches = ALL_TAGS.filter(t => !assigned.has(t.id) && t.name.toLowerCase().includes(q));
+            let html = matches.map(t => `
+                <li class="assign-item" onclick="assignTag(${msgId}, ${t.id})">
+                    <span class="swatch" style="background:${t.color}"></span>${escapeHtml(t.name)}
+                </li>`).join('');
+            const exact = ALL_TAGS.some(t => t.name.toLowerCase() === q);
+            if (q && !exact) {
+                html += `<li class="assign-item create-item" onclick="createAndAssign(${msgId})">
+                    <i class="fa-solid fa-plus"></i> Create “${escapeHtml(input.value.trim())}”
+                </li>`;
+            }
+            if (!html) html = `<li class="assign-empty">No tags — type a name to create one.</li>`;
+            list.innerHTML = html;
+        }
+        function assignKeydown(e, msgId) {
+            if (e.key !== 'Enter') return;
+            e.preventDefault();
+            const input = document.getElementById(`assign-input-${msgId}`);
+            const q = input.value.trim().toLowerCase();
+            if (!q) return;
+            const assigned = assignedIdsFor(msgId);
+            const match = ALL_TAGS.find(t => !assigned.has(t.id) && t.name.toLowerCase() === q)
+                || ALL_TAGS.find(t => !assigned.has(t.id) && t.name.toLowerCase().includes(q));
+            if (match) assignTag(msgId, match.id);
+            else createAndAssign(msgId);
+        }
+        function addBadgeToRow(msgId, tag) {
+            const row = document.getElementById(`tags-row-${msgId}`);
+            if (row.querySelector(`.tag-badge[data-tag-id="${tag.id}"]`)) return;
+            const badge = document.createElement('span');
+            badge.className = 'tag-badge';
+            badge.dataset.tagId = tag.id;
+            badge.style.cssText = pillStyle(tag.color);
+            badge.innerHTML = `<span>${escapeHtml(tag.name)}</span><span class="remove-tag" onclick="removeTag(${msgId}, ${tag.id}, this)" title="Remove tag">✕</span>`;
+            row.insertBefore(badge, row.querySelector('.dropdown'));
+        }
+        function assignTag(msgId, tagId) {
+            const tag = tagById(tagId);
+            fetch(`/admin/api/messages/${msgId}/tags/${tagId}`, { method: 'POST', headers: jsonHeaders() })
+                .then(r => r.json())
+                .then(() => {
+                    addBadgeToRow(msgId, tag);
+                    const input = document.getElementById(`assign-input-${msgId}`);
+                    input.value = '';
+                    renderAssignMenu(msgId);
+                    input.focus();
+                    applyFilter();
+                    showToast(`Tag "${tag.name}" added`);
+                })
+                .catch(() => showToast('Error assigning tag', 'error'));
+        }
+        function createAndAssign(msgId) {
+            const input = document.getElementById(`assign-input-${msgId}`);
+            const name = input.value.trim();
+            if (!name) return;
+            // New tags from autocomplete get a rotating preset color.
+            const color = PRESETS[ALL_TAGS.length % PRESETS.length];
+            fetch('/admin/api/tags', { method: 'POST', headers: jsonHeaders(), body: JSON.stringify({ name, color }) })
+                .then(async r => {
+                    const data = await r.json();
+                    if (!r.ok) { showToast((data.error && data.error.message) || 'Could not create tag', 'error'); return; }
+                    ALL_TAGS.push({ id: data.data.id, name: data.data.name, color: data.data.color });
+                    renderFilterChips();
+                    assignTag(msgId, data.data.id);
+                })
+                .catch(() => showToast('Network error', 'error'));
+        }
+
+        // Focus the search box each time an assign dropdown opens. Bootstrap fires
+        // dropdown events on the toggle element itself, so read the msg id from it.
+        document.addEventListener('shown.bs.dropdown', (e) => {
+            const toggle = e.target.classList && e.target.classList.contains('add-tag-btn')
+                ? e.target
+                : (e.target.querySelector && e.target.querySelector('.add-tag-btn'));
+            const msgId = toggle && toggle.dataset.msgId;
+            if (!msgId) return;
+            renderAssignMenu(msgId);
+            const i = document.getElementById(`assign-input-${msgId}`);
+            if (i) i.focus();
+        });
+
+        function removeTag(msgId, tagId, el) {
+            fetch(`/admin/api/messages/${msgId}/tags/${tagId}`, { method: 'DELETE', headers: jsonHeaders() })
+                .then(r => r.json())
+                .then(() => {
+                    const badge = el.closest('.tag-badge');
+                    if (badge) badge.remove();
+                    applyFilter();
+                    showToast('Tag removed');
+                })
+                .catch(() => showToast('Error removing tag', 'error'));
+        }
+
+        // ══ TAG CRUD MODAL ════════════════════════════════════
+        function renderPresetSwatches() {
+            const wrap = document.getElementById('presetSwatches');
+            const current = document.getElementById('tagColorInput').value.toLowerCase();
+            wrap.innerHTML = PRESETS.map(c =>
+                `<button type="button" class="preset-swatch${c.toLowerCase() === current ? ' active' : ''}" style="background:${c};color:${c}" aria-label="Select preset color ${c}" title="${c}" onclick="pickPreset('${c}')"></button>`
+            ).join('');
+        }
+        function pickPreset(hex) { document.getElementById('tagColorInput').value = hex; onColorInput(); }
+        function onColorInput() {
+            const hex = document.getElementById('tagColorInput').value;
+            const preview = document.getElementById('colorPreview');
+            preview.style.cssText = pillStyle(hex);
+            renderPresetSwatches();
+        }
+        function renderTagList() {
+            const container = document.getElementById('tagListContainer');
+            const noMsg = document.getElementById('noTagsMsg');
+            [...container.querySelectorAll('.tag-list-item')].forEach(el => el.remove());
+            if (!ALL_TAGS.length) { noMsg.style.display = 'block'; return; }
+            noMsg.style.display = 'none';
+            ALL_TAGS.forEach(tag => {
+                const div = document.createElement('div');
+                div.className = 'tag-list-item';
+                div.innerHTML = `
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="tag-swatch" style="background:${tag.color}"></span>
+                        <span class="fw-semibold" style="font-size:.875rem">${escapeHtml(tag.name)}</span>
+                        <span class="tag-badge" style="${pillStyle(tag.color)};font-size:.62rem">${escapeHtml(tag.color)}</span>
+                    </div>
+                    <div class="d-flex gap-1">
+                        <button type="button" class="btn btn-sm btn-light px-2 py-1 rounded-2" aria-label="Edit tag ${escapeHtml(tag.name)}" title="Edit" onclick="startEditTag(${tag.id})"><i class="fa-solid fa-pen" style="font-size:.75rem" aria-hidden="true"></i></button>
+                        <button type="button" class="btn btn-sm btn-light px-2 py-1 rounded-2 text-danger" aria-label="Delete tag ${escapeHtml(tag.name)}" title="Delete" onclick="deleteTag(${tag.id})"><i class="fa-solid fa-trash" style="font-size:.75rem" aria-hidden="true"></i></button>
+                    </div>`;
+                container.appendChild(div);
+            });
+        }
+        document.getElementById('tagCrudModal').addEventListener('show.bs.modal', () => { renderTagList(); renderPresetSwatches(); onColorInput(); });
+
+        function saveTag() {
+            const name = document.getElementById('tagNameInput').value.trim();
+            const editId = document.getElementById('editTagId').value;
+            const color = document.getElementById('tagColorInput').value.toLowerCase();
+            if (!name) { showToast('Tag name is required', 'error'); return; }
+            const isEdit = editId !== '';
+            const url = isEdit ? `/admin/api/tags/${editId}` : '/admin/api/tags';
+            fetch(url, { method: isEdit ? 'PUT' : 'POST', headers: jsonHeaders(), body: JSON.stringify({ name, color }) })
+                .then(async r => {
+                    const data = await r.json();
+                    if (!r.ok) { showToast((data.error && data.error.message) || 'Error saving tag', 'error'); return; }
+                    const t = { id: data.data.id, name: data.data.name, color: data.data.color };
+                    if (isEdit) {
+                        const idx = ALL_TAGS.findIndex(x => x.id === t.id);
+                        if (idx >= 0) ALL_TAGS[idx] = t;
+                        updateBadgesForTag(t);
+                    } else {
+                        ALL_TAGS.push(t);
+                    }
+                    renderFilterChips(); renderTagList(); cancelEdit();
+                    showToast(isEdit ? 'Tag updated!' : 'Tag created!');
+                })
+                .catch(() => showToast('Network error', 'error'));
+        }
+        function updateBadgesForTag(t) {
+            document.querySelectorAll(`.tag-badge[data-tag-id="${t.id}"]`).forEach(b => {
+                b.style.cssText = pillStyle(t.color);
+                const label = b.querySelector('span:first-child');
+                if (label) label.textContent = t.name;
+            });
+        }
+        function startEditTag(id) {
+            const t = tagById(id);
+            if (!t) return;
+            document.getElementById('editTagId').value = id;
+            document.getElementById('tagNameInput').value = t.name;
+            document.getElementById('tagColorInput').value = t.color;
+            onColorInput();
+            document.getElementById('formHeading').innerHTML = '<i class="fa-solid fa-pen me-1"></i> Edit Tag';
+            document.getElementById('cancelEditBtn').style.display = 'inline-flex';
+            document.getElementById('tagNameInput').focus();
+        }
+        function cancelEdit() {
+            document.getElementById('editTagId').value = '';
+            document.getElementById('tagNameInput').value = '';
+            document.getElementById('tagColorInput').value = '#0284c7';
+            onColorInput();
+            document.getElementById('formHeading').innerHTML = '<i class="fa-solid fa-plus me-1"></i> New Tag';
+            document.getElementById('cancelEditBtn').style.display = 'none';
+        }
+        function deleteTag(id) {
+            if (!confirm('Delete this tag? It will be removed from all messages.')) return;
+            fetch(`/admin/api/tags/${id}`, { method: 'DELETE', headers: jsonHeaders() })
+                .then(r => r.json())
+                .then(() => {
+                    ALL_TAGS = ALL_TAGS.filter(t => t.id !== id);
+                    selectedTagIds.delete(id);
+                    document.querySelectorAll(`.tag-badge[data-tag-id="${id}"]`).forEach(b => b.remove());
+                    renderFilterChips(); renderTagList(); applyFilter();
+                    showToast('Tag deleted');
+                })
+                .catch(() => showToast('Error deleting tag', 'error'));
+        }
+
+        // ── Boot ──────────────────────────────────────────────
+        renderFilterChips();
+        applyFilter();
+        /*]]>*/
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Site Settings | SolutionBridge Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <%- include('partials/cms-styles') %>
+    <style>
+        .cw-preview {
+            background: #0f172a;
+            color: #e2e8f0;
+            border-radius: .75rem;
+            padding: 1rem 1.2rem;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: .82rem;
+            line-height: 1.65;
+            overflow-x: auto;
+        }
+        .tok-com { color: #64748b; }
+        .tok-key { color: #c084fc; }
+        .tok-fn { color: #60a5fa; }
+        .tok-var { color: #f8fafc; }
+        .tok-str { color: #34d399; }
+        .tok-num { color: #fbbf24; }
+        .tok-plain { color: #cbd5e1; }
+    </style>
+</head>
+
+<body>
+    <%- include('partials/admin-nav', { activeNav: 'cms-settings', fluid: false }) %>
+
+    <main class="container pb-5">
+        <div class="dashboard-header">
+            <div>
+                <h1 class="h2 fw-bold mb-1">Site Settings &amp; Branding</h1>
+                <p class="text-secondary small mb-0">Controls global company info, logos, navigation, footer, working hours, map, and hero code window</p>
+            </div>
+            <button type="button" id="saveSettingsTopBtn" class="btn btn-brand-admin">
+                <i class="fa-solid fa-floppy-disk me-1"></i> Save Settings
+            </button>
+        </div>
+
+        <form id="settingsForm">
+            <!-- 1. Company & Branding -->
+            <div class="cms-card">
+                <div class="cms-card-title">
+                    <span><i class="fa-solid fa-building me-2 text-primary"></i>Company &amp; Branding</span>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label" for="companyName">Company Name</label>
+                        <input type="text" class="form-control" id="companyName" value="<%= settings.companyName %>" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="legalName">Legal Name</label>
+                        <input type="text" class="form-control" id="legalName" value="<%= settings.legalName %>" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="website">Website URL</label>
+                        <input type="text" class="form-control" id="website" value="<%= settings.website %>" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="tagline">Tagline</label>
+                        <input type="text" class="form-control" id="tagline" value="<%= settings.tagline %>" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="logoHeaderUrl">Header Logo URL (<code>logo1.png</code>)</label>
+                        <div class="d-flex gap-2 align-items-center">
+                            <div class="img-preview-box">
+                                <img id="logoHeaderPreview" src="<%= settings.logoHeaderUrl %>" alt="Header Logo">
+                            </div>
+                            <input type="text" class="form-control" id="logoHeaderUrl" value="<%= settings.logoHeaderUrl %>" required>
+                            <button type="button" class="btn btn-outline-secondary btn-sm text-nowrap" onclick="openMediaPicker('logoHeaderUrl', 'logoHeaderPreview')">
+                                <i class="fa-solid fa-images me-1"></i>Media
+                            </button>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="logoFooterUrl">Footer Logo URL (<code>logo.png</code>)</label>
+                        <div class="d-flex gap-2 align-items-center">
+                            <div class="img-preview-box">
+                                <img id="logoFooterPreview" src="<%= settings.logoFooterUrl %>" alt="Footer Logo">
+                            </div>
+                            <input type="text" class="form-control" id="logoFooterUrl" value="<%= settings.logoFooterUrl %>" required>
+                            <button type="button" class="btn btn-outline-secondary btn-sm text-nowrap" onclick="openMediaPicker('logoFooterUrl', 'logoFooterPreview')">
+                                <i class="fa-solid fa-images me-1"></i>Media
+                            </button>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="footerAboutText">Footer About Text</label>
+                        <textarea class="form-control" id="footerAboutText" rows="2" required><%= settings.footerAboutText %></textarea>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="copyrightText">Footer Copyright Text</label>
+                        <input type="text" class="form-control" id="copyrightText" value="<%= settings.copyrightText %>" required>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Contact & Location -->
+            <div class="cms-card">
+                <div class="cms-card-title">
+                    <span><i class="fa-solid fa-address-book me-2 text-primary"></i>Contact &amp; Location</span>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label" for="email">Email</label>
+                        <input type="email" class="form-control" id="email" value="<%= settings.email %>" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="phone">Display Phone</label>
+                        <input type="text" class="form-control" id="phone" value="<%= settings.phone %>" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="phoneHref">Phone Link (<code>tel:...</code>)</label>
+                        <input type="text" class="form-control" id="phoneHref" value="<%= settings.phoneHref %>" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="whatsapp">WhatsApp URL</label>
+                        <input type="text" class="form-control" id="whatsapp" value="<%= settings.whatsapp %>" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="addressShort">Short Address (Navbar)</label>
+                        <input type="text" class="form-control" id="addressShort" value="<%= settings.addressShort %>" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="address">Full Address (Contact Page)</label>
+                        <input type="text" class="form-control" id="address" value="<%= settings.address %>" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="mapEmbedUrl">Google Maps Embed URL</label>
+                        <input type="text" class="form-control" id="mapEmbedUrl" value="<%= settings.mapEmbedUrl %>" required>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Social Links -->
+            <div class="cms-card">
+                <div class="cms-card-title">
+                    <span><i class="fa-solid fa-share-nodes me-2 text-primary"></i>Social Links</span>
+                    <button type="button" class="btn btn-sm btn-outline-primary" id="addSocialBtn">
+                        <i class="fa-solid fa-plus me-1"></i> Add Social
+                    </button>
+                </div>
+                <div id="socialsContainer"></div>
+            </div>
+
+            <!-- 4. Working Hours -->
+            <div class="cms-card">
+                <div class="cms-card-title">
+                    <span><i class="fa-solid fa-clock me-2 text-primary"></i>Working Hours</span>
+                    <button type="button" class="btn btn-sm btn-outline-primary" id="addHourSlotBtn">
+                        <i class="fa-solid fa-plus me-1"></i> Add Slot
+                    </button>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="workingHoursIntro">Footer Hours Summary Text</label>
+                    <textarea class="form-control" id="workingHoursIntro" rows="2"><%= settings.workingHours?.intro || '' %></textarea>
+                </div>
+                <div id="hoursSlotsContainer"></div>
+            </div>
+
+            <!-- 5. Navbar & Footer Navigation -->
+            <div class="cms-card">
+                <div class="cms-card-title">
+                    <span><i class="fa-solid fa-bars me-2 text-primary"></i>Navbar Items &amp; Dropdowns</span>
+                    <button type="button" class="btn btn-sm btn-outline-primary" id="addNavItemBtn">
+                        <i class="fa-solid fa-plus me-1"></i> Add Nav Item
+                    </button>
+                </div>
+                <div id="navItemsContainer"></div>
+            </div>
+
+            <div class="cms-card">
+                <div class="cms-card-title">
+                    <span><i class="fa-solid fa-link me-2 text-primary"></i>Footer Service Quick Links</span>
+                    <button type="button" class="btn btn-sm btn-outline-primary" id="addFooterSvcBtn">
+                        <i class="fa-solid fa-plus me-1"></i> Add Link
+                    </button>
+                </div>
+                <div id="footerServicesContainer"></div>
+            </div>
+
+            <!-- 6. Hero CodeWindow -->
+            <div class="cms-card">
+                <div class="cms-card-title">
+                    <span><i class="fa-solid fa-code me-2 text-primary"></i>Hero CodeWindow Snippet</span>
+                    <button type="button" class="btn btn-sm btn-outline-primary" id="addCodeLineBtn">
+                        <i class="fa-solid fa-plus me-1"></i> Add Line
+                    </button>
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="codeWindowFilename">Window Filename</label>
+                        <input type="text" class="form-control" id="codeWindowFilename" value="<%= settings.codeWindow?.filename || 'solution-bridge · build.ts' %>">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Live Preview</label>
+                        <div class="cw-preview" id="codeWindowPreview"></div>
+                    </div>
+                </div>
+                <div id="codeLinesContainer"></div>
+            </div>
+
+            <div class="d-flex justify-content-end mb-4">
+                <button type="submit" id="saveSettingsBottomBtn" class="btn btn-brand-admin btn-lg">
+                    <i class="fa-solid fa-floppy-disk me-1"></i> Save All Settings
+                </button>
+            </div>
+        </form>
+
+        <!-- 7. Admin Password Update -->
+        <div class="cms-card">
+            <div class="cms-card-title">
+                <span><i class="fa-solid fa-shield-halved me-2 text-primary"></i>Admin Account Password</span>
+            </div>
+            <form id="passwordForm" class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label" for="currentPassword">Current Password</label>
+                    <input type="password" class="form-control" id="currentPassword" autocomplete="current-password" required>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="newPassword">New Password (min 8 chars)</label>
+                    <input type="password" class="form-control" id="newPassword" autocomplete="new-password" minlength="8" required>
+                </div>
+                <div class="col-md-4">
+                    <button type="submit" class="btn btn-outline-primary w-100 fw-semibold">
+                        <i class="fa-solid fa-key me-1" aria-hidden="true"></i> Update Admin Password
+                    </button>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <div class="toast-container" id="toastContainer" role="status" aria-live="polite" aria-atomic="true"></div>
+    <%- include('partials/media-picker') %>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        (function () {
+            const INITIAL = <%- JSON.stringify({
+                socials: settings.socials || [],
+                slots: settings.workingHours?.slots || [],
+                navItems: settings.navItems || [],
+                footerServices: settings.footerServices || [],
+                codeWindow: settings.codeWindow || { filename: 'solution-bridge · build.ts', lines: [] },
+            }).replace(/</g, '\\u003c') %>;
+
+            let socials = INITIAL.socials;
+            let slots = INITIAL.slots;
+            let navItems = INITIAL.navItems;
+            let footerServices = INITIAL.footerServices;
+            let codeLines = INITIAL.codeWindow.lines || [];
+
+            function esc(v) {
+                return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            }
+
+            function showToast(msg, type = 'success') {
+                const container = document.getElementById('toastContainer');
+                const el = document.createElement('div');
+                el.className = `toast cms-toast align-items-center text-white border-0 show mb-2 bg-${type === 'error' ? 'danger' : 'success'}`;
+                el.innerHTML = `<div class="d-flex"><div class="toast-body fw-semibold">${esc(msg)}</div><button type="button" class="btn-close btn-close-white me-2 m-auto" aria-label="Close notification" onclick="this.closest('.toast').remove()"></button></div>`;
+                container.appendChild(el);
+                setTimeout(() => el.remove(), 3500);
+            }
+
+            // Live logo previews when typed manually
+            document.getElementById('logoHeaderUrl').addEventListener('input', (e) => {
+                document.getElementById('logoHeaderPreview').src = e.target.value;
+            });
+            document.getElementById('logoFooterUrl').addEventListener('input', (e) => {
+                document.getElementById('logoFooterPreview').src = e.target.value;
+            });
+
+            // ── Socials ──
+            function renderSocials() {
+                const wrap = document.getElementById('socialsContainer');
+                wrap.innerHTML = socials.map((s, i) => `
+                    <div class="repeater-row row g-2 align-items-end">
+                        <div class="col-md-3">
+                            <label class="form-label">Label</label>
+                            <input type="text" class="form-control form-control-sm" value="${esc(s.label)}" data-soc-field="label" data-idx="${i}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">FontAwesome Icon Class</label>
+                            <input type="text" class="form-control form-control-sm" value="${esc(s.icon)}" data-soc-field="icon" data-idx="${i}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">URL</label>
+                            <input type="text" class="form-control form-control-sm" value="${esc(s.href)}" data-soc-field="href" data-idx="${i}">
+                        </div>
+                        <div class="col-md-1 text-end">
+                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeSocial(${i})"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </div>
+                `).join('');
+                wrap.querySelectorAll('[data-soc-field]').forEach((inp) => {
+                    inp.addEventListener('input', () => {
+                        socials[Number(inp.dataset.idx)][inp.dataset.socField] = inp.value;
+                    });
+                });
+            }
+            window.removeSocial = (i) => { socials.splice(i, 1); renderSocials(); };
+            document.getElementById('addSocialBtn').addEventListener('click', () => {
+                socials.push({ label: 'Social', icon: 'fa-solid fa-link', href: 'https://' });
+                renderSocials();
+            });
+
+            // ── Working Hours ──
+            function renderHours() {
+                const wrap = document.getElementById('hoursSlotsContainer');
+                wrap.innerHTML = slots.map((s, i) => `
+                    <div class="repeater-row row g-2 align-items-end">
+                        <div class="col-md-6">
+                            <label class="form-label">Days Label</label>
+                            <input type="text" class="form-control form-control-sm" value="${esc(s.label)}" data-hr-field="label" data-idx="${i}">
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label">Hours</label>
+                            <input type="text" class="form-control form-control-sm" value="${esc(s.time)}" data-hr-field="time" data-idx="${i}">
+                        </div>
+                        <div class="col-md-1 text-end">
+                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeHourSlot(${i})"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </div>
+                `).join('');
+                wrap.querySelectorAll('[data-hr-field]').forEach((inp) => {
+                    inp.addEventListener('input', () => {
+                        slots[Number(inp.dataset.idx)][inp.dataset.hrField] = inp.value;
+                    });
+                });
+            }
+            window.removeHourSlot = (i) => { slots.splice(i, 1); renderHours(); };
+            document.getElementById('addHourSlotBtn').addEventListener('click', () => {
+                slots.push({ label: 'Monday - Friday:', time: '09:00 - 18:00' });
+                renderHours();
+            });
+
+            // ── Nav Items ──
+            function renderNavItems() {
+                const wrap = document.getElementById('navItemsContainer');
+                wrap.innerHTML = navItems.map((n, i) => `
+                    <div class="repeater-row">
+                        <div class="row g-2 align-items-end">
+                            <div class="col-md-4">
+                                <label class="form-label">Label</label>
+                                <input type="text" class="form-control form-control-sm" value="${esc(n.label)}" data-nav-field="label" data-idx="${i}">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Route Path (<code>to</code>)</label>
+                                <input type="text" class="form-control form-control-sm" value="${esc(n.to)}" data-nav-field="to" data-idx="${i}">
+                            </div>
+                            <div class="col-md-2">
+                                <div class="form-check mb-1">
+                                    <input class="form-check-input" type="checkbox" ${n.end ? 'checked' : ''} id="navEnd${i}" data-nav-end="${i}">
+                                    <label class="form-check-label small" for="navEnd${i}">Exact match</label>
+                                </div>
+                            </div>
+                            <div class="col-md-2 text-end d-flex gap-1 justify-content-end">
+                                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="addNavChild(${i})" title="Add Dropdown Child">+ Child</button>
+                                <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeNavItem(${i})"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                        </div>
+                        ${(n.children && n.children.length) ? `
+                            <div class="mt-2 ps-3 border-start border-2 border-primary-subtle">
+                                ${n.children.map((c, ci) => `
+                                    <div class="row g-2 align-items-center mb-1">
+                                        <div class="col-md-5"><input type="text" class="form-control form-control-sm" placeholder="Child label" value="${esc(c.label)}" data-child-field="label" data-idx="${i}" data-cidx="${ci}"></div>
+                                        <div class="col-md-5"><input type="text" class="form-control form-control-sm" placeholder="Child route" value="${esc(c.to)}" data-child-field="to" data-idx="${i}" data-cidx="${ci}"></div>
+                                        <div class="col-md-2 text-end"><button type="button" class="btn btn-sm btn-outline-danger" onclick="removeNavChild(${i}, ${ci})"><i class="fa-solid fa-xmark"></i></button></div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        ` : ''}
+                    </div>
+                `).join('');
+
+                wrap.querySelectorAll('[data-nav-field]').forEach((inp) => {
+                    inp.addEventListener('input', () => {
+                        navItems[Number(inp.dataset.idx)][inp.dataset.navField] = inp.value;
+                    });
+                });
+                wrap.querySelectorAll('[data-nav-end]').forEach((chk) => {
+                    chk.addEventListener('change', () => {
+                        navItems[Number(chk.dataset.navEnd)].end = chk.checked;
+                    });
+                });
+                wrap.querySelectorAll('[data-child-field]').forEach((inp) => {
+                    inp.addEventListener('input', () => {
+                        navItems[Number(inp.dataset.idx)].children[Number(inp.dataset.cidx)][inp.dataset.childField] = inp.value;
+                    });
+                });
+            }
+            window.removeNavItem = (i) => { navItems.splice(i, 1); renderNavItems(); };
+            window.addNavChild = (i) => {
+                navItems[i].children = navItems[i].children || [];
+                navItems[i].children.push({ label: 'Sub-page', to: '/' });
+                renderNavItems();
+            };
+            window.removeNavChild = (i, ci) => {
+                navItems[i].children.splice(ci, 1);
+                if (!navItems[i].children.length) delete navItems[i].children;
+                renderNavItems();
+            };
+            document.getElementById('addNavItemBtn').addEventListener('click', () => {
+                navItems.push({ label: 'New Link', to: '/' });
+                renderNavItems();
+            });
+
+            // ── Footer Services ──
+            function renderFooterServices() {
+                const wrap = document.getElementById('footerServicesContainer');
+                wrap.innerHTML = footerServices.map((f, i) => `
+                    <div class="repeater-row row g-2 align-items-end">
+                        <div class="col-md-6">
+                            <label class="form-label">Label</label>
+                            <input type="text" class="form-control form-control-sm" value="${esc(f.label)}" data-fs-field="label" data-idx="${i}">
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label">Route Path (<code>to</code>)</label>
+                            <input type="text" class="form-control form-control-sm" value="${esc(f.to)}" data-fs-field="to" data-idx="${i}">
+                        </div>
+                        <div class="col-md-1 text-end">
+                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeFooterSvc(${i})"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </div>
+                `).join('');
+                wrap.querySelectorAll('[data-fs-field]').forEach((inp) => {
+                    inp.addEventListener('input', () => {
+                        footerServices[Number(inp.dataset.idx)][inp.dataset.fsField] = inp.value;
+                    });
+                });
+            }
+            window.removeFooterSvc = (i) => { footerServices.splice(i, 1); renderFooterServices(); };
+            document.getElementById('addFooterSvcBtn').addEventListener('click', () => {
+                footerServices.push({ label: 'New Service', to: '/service' });
+                renderFooterServices();
+            });
+
+            // ── CodeWindow Editor ──
+            const TOKEN_TYPES = ['com', 'key', 'fn', 'var', 'str', 'num', 'plain'];
+            function renderCodePreview() {
+                const preview = document.getElementById('codeWindowPreview');
+                const fname = document.getElementById('codeWindowFilename').value;
+                preview.innerHTML = `<div class="text-secondary small mb-1">${esc(fname)}</div>` +
+                    codeLines.map((ln) => {
+                        const spans = (ln.tokens || []).map((t) => `<span class="tok-${esc(t.type)}">${esc(t.text)}</span>`).join('');
+                        return `<div>${spans || '&nbsp;'}${ln.showCaret ? '<span class="bg-light text-dark ms-1">&nbsp;</span>' : ''}</div>`;
+                    }).join('');
+            }
+            function renderCodeLines() {
+                const wrap = document.getElementById('codeLinesContainer');
+                wrap.innerHTML = codeLines.map((ln, li) => `
+                    <div class="repeater-row">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="small fw-bold text-secondary">Line ${li + 1}</span>
+                            <div class="d-flex gap-2 align-items-center">
+                                <label class="small d-flex align-items-center gap-1 mb-0">
+                                    <input type="checkbox" ${ln.showCaret ? 'checked' : ''} data-cw-caret="${li}"> Caret
+                                </label>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="addCodeToken(${li})">+ Token</button>
+                                <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeCodeLine(${li})"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2">
+                            ${(ln.tokens || []).map((t, ti) => `
+                                <div class="d-flex gap-1 align-items-center bg-white border rounded p-1">
+                                    <select class="form-select form-select-sm" style="width: 85px" data-tok-type="${li}:${ti}">
+                                        ${TOKEN_TYPES.map((tp) => `<option value="${tp}" ${t.type === tp ? 'selected' : ''}>${tp}</option>`).join('')}
+                                    </select>
+                                    <input type="text" class="form-control form-control-sm" style="width: 170px" value="${esc(t.text)}" data-tok-text="${li}:${ti}">
+                                    <button type="button" class="btn btn-sm btn-link text-danger p-0 px-1" onclick="removeCodeToken(${li}, ${ti})"><i class="fa-solid fa-xmark"></i></button>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `).join('');
+
+                wrap.querySelectorAll('[data-cw-caret]').forEach((chk) => {
+                    chk.addEventListener('change', () => {
+                        codeLines[Number(chk.dataset.cwCaret)].showCaret = chk.checked;
+                        renderCodePreview();
+                    });
+                });
+                wrap.querySelectorAll('[data-tok-type]').forEach((sel) => {
+                    sel.addEventListener('change', () => {
+                        const [li, ti] = sel.dataset.tokType.split(':').map(Number);
+                        codeLines[li].tokens[ti].type = sel.value;
+                        renderCodePreview();
+                    });
+                });
+                wrap.querySelectorAll('[data-tok-text]').forEach((inp) => {
+                    inp.addEventListener('input', () => {
+                        const [li, ti] = inp.dataset.tokText.split(':').map(Number);
+                        codeLines[li].tokens[ti].text = inp.value;
+                        renderCodePreview();
+                    });
+                });
+                renderCodePreview();
+            }
+            window.removeCodeLine = (li) => { codeLines.splice(li, 1); renderCodeLines(); };
+            window.addCodeToken = (li) => {
+                codeLines[li].tokens = codeLines[li].tokens || [];
+                codeLines[li].tokens.push({ type: 'plain', text: '' });
+                renderCodeLines();
+            };
+            window.removeCodeToken = (li, ti) => {
+                codeLines[li].tokens.splice(ti, 1);
+                renderCodeLines();
+            };
+            document.getElementById('addCodeLineBtn').addEventListener('click', () => {
+                codeLines.push({ tokens: [{ type: 'com', text: '// new line' }] });
+                renderCodeLines();
+            });
+            document.getElementById('codeWindowFilename').addEventListener('input', renderCodePreview);
+
+            // ── Save Settings ──
+            async function saveSettings(e) {
+                if (e) e.preventDefault();
+                const payload = {
+                    companyName: document.getElementById('companyName').value.trim(),
+                    legalName: document.getElementById('legalName').value.trim(),
+                    website: document.getElementById('website').value.trim(),
+                    tagline: document.getElementById('tagline').value.trim(),
+                    logoHeaderUrl: document.getElementById('logoHeaderUrl').value.trim(),
+                    logoFooterUrl: document.getElementById('logoFooterUrl').value.trim(),
+                    footerAboutText: document.getElementById('footerAboutText').value.trim(),
+                    copyrightText: document.getElementById('copyrightText').value.trim(),
+                    email: document.getElementById('email').value.trim(),
+                    phone: document.getElementById('phone').value.trim(),
+                    phoneHref: document.getElementById('phoneHref').value.trim(),
+                    whatsapp: document.getElementById('whatsapp').value.trim(),
+                    addressShort: document.getElementById('addressShort').value.trim(),
+                    address: document.getElementById('address').value.trim(),
+                    mapEmbedUrl: document.getElementById('mapEmbedUrl').value.trim(),
+                    socials,
+                    workingHours: {
+                        intro: document.getElementById('workingHoursIntro').value.trim(),
+                        slots,
+                    },
+                    navItems,
+                    footerServices,
+                    codeWindow: {
+                        filename: document.getElementById('codeWindowFilename').value.trim(),
+                        lines: codeLines,
+                    },
+                };
+
+                const res = await fetch('/admin/api/cms/settings', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                });
+                const json = await res.json().catch(() => ({}));
+                if (res.ok && json.success) {
+                    showToast('Site settings saved!');
+                } else {
+                    showToast(json?.error?.message || 'Failed to save settings', 'error');
+                }
+            }
+
+            document.getElementById('settingsForm').addEventListener('submit', saveSettings);
+            document.getElementById('saveSettingsTopBtn').addEventListener('click', saveSettings);
+
+            // ── Admin Password Update ──
+            document.getElementById('passwordForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const currentPassword = document.getElementById('currentPassword').value;
+                const newPassword = document.getElementById('newPassword').value;
+                const res = await fetch('/admin/api/account/password', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ currentPassword, newPassword }),
+                });
+                const json = await res.json().catch(() => ({}));
+                if (res.ok && json.success) {
+                    document.getElementById('passwordForm').reset();
+                    showToast('Admin password updated!');
+                } else {
+                    showToast(json?.error?.message || 'Could not update password', 'error');
+                }
+            });
+
+            renderSocials();
+            renderHours();
+            renderNavItems();
+            renderFooterServices();
+            renderCodeLines();
+        })();
+    </script>
+</body>
+
+</html>

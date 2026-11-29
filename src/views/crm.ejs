@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pipeline | SolutionBridge Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --sb-bg: #f6f7f5;
+            --sb-surface: #ffffff;
+            --sb-border: #e6e8e4;
+            --sb-border-subtle: #f0f2ee;
+            --sb-ink: #111827;
+            --sb-ink-muted: #64748b;
+            --sb-ink-light: #94a3b8;
+            --sb-teal: #0f766e;
+            --sb-teal-soft: #e2f2ef;
+            --sb-teal-hover: #0b5d56;
+            --sb-blue: #0284c7;
+            --sb-blue-soft: #e0f2fe;
+            --sb-amber: #d97706;
+            --sb-amber-soft: #fef3c7;
+            --sb-green: #16a34a;
+            --sb-green-soft: #dcfce7;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+        body {
+            background: var(--sb-bg) !important;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            color: var(--sb-ink);
+            min-height: 100vh;
+        }
+        h1, h2, h3 { text-wrap: balance; }
+        :where(a:any-link, button, input, select, textarea, summary, [tabindex]):focus-visible {
+            outline: 2px solid var(--sb-teal);
+            outline-offset: 2px;
+        }
+
+        .dashboard-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.35rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .dash-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--sb-ink);
+            letter-spacing: -0.02em;
+            margin: 0;
+        }
+        .dash-subtitle {
+            font-size: 0.85rem;
+            color: var(--sb-ink-muted);
+            margin: 0.2rem 0 0;
+        }
+
+        .filter-bar {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            background: var(--sb-surface);
+            border: 1px solid var(--sb-border);
+            border-radius: 10px;
+            padding: 0.45rem 0.85rem;
+            margin-bottom: 1.35rem;
+            flex-wrap: wrap;
+        }
+        .filter-label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--sb-ink-light);
+            margin-right: 0.25rem;
+        }
+        .filter-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            color: var(--sb-ink-muted);
+            border: 1px solid transparent;
+            transition: all 0.15s ease;
+        }
+        .filter-chip:hover {
+            color: var(--sb-teal);
+            background: var(--sb-teal-soft);
+        }
+        .filter-chip.active {
+            background: var(--sb-teal-soft);
+            color: var(--sb-teal);
+            border-color: rgba(15, 118, 110, 0.2);
+        }
+        .brand-dot { width: 0.65rem; height: 0.65rem; border-radius: 50%; display: inline-block; }
+
+        /* ── Board ─────────────────────────────────────────── */
+        .board {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(230px, 1fr));
+            gap: 1rem;
+            align-items: start;
+            overflow-x: auto;
+            padding-bottom: 1rem;
+        }
+        .column {
+            background: #fafaf8;
+            border: 1px solid var(--sb-border);
+            border-radius: 12px;
+            padding: 0.6rem;
+            min-height: 220px;
+            transition: background 0.15s, box-shadow 0.15s;
+        }
+        .column.drag-over {
+            background: var(--sb-teal-soft);
+            box-shadow: inset 0 0 0 2px var(--sb-teal);
+        }
+        .col-head {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 0.65rem;
+            font-weight: 700;
+            font-size: 0.8rem;
+            color: var(--sb-ink);
+            border-bottom: 2px solid var(--stage-accent, #cbd5e1);
+            margin-bottom: 0.6rem;
+        }
+        .col-head .count {
+            margin-left: auto;
+            background: var(--sb-surface);
+            color: var(--sb-ink-muted);
+            border: 1px solid var(--sb-border);
+            border-radius: 9999px;
+            font-size: 0.72rem;
+            padding: 0.05rem 0.5rem;
+            font-weight: 700;
+        }
+        .col-body { display: flex; flex-direction: column; gap: 0.6rem; min-height: 60px; }
+
+        .card-lead {
+            background: var(--sb-surface);
+            border-radius: 10px;
+            padding: 0.75rem 0.85rem;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+            cursor: grab;
+            border: 1px solid var(--sb-border);
+            border-left: 3px solid var(--sb-border);
+            transition: box-shadow 0.15s, transform 0.1s;
+        }
+        .card-lead:hover {
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+            transform: translateY(-1px);
+        }
+        .card-lead.dragging { opacity: 0.45; }
+        .card-lead .cl-top { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.25rem; }
+        .card-lead .cl-company { font-weight: 700; color: var(--sb-ink); font-size: 0.86rem; line-height: 1.2; }
+        .card-lead .cl-email { font-size: 0.75rem; color: var(--sb-ink-muted); word-break: break-all; }
+        .card-lead .cl-meta { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.45rem; flex-wrap: wrap; }
+        .card-lead .cl-value { font-weight: 700; color: var(--sb-teal); font-size: 0.78rem; margin-left: auto; font-variant-numeric: tabular-nums; }
+
+        .pill { display: inline-block; padding: 0.15rem 0.55rem; border-radius: 9999px; font-size: 0.68rem; font-weight: 600; }
+        .pill-source-ent { background: var(--sb-teal-soft); color: var(--sb-teal); }
+        .pill-source-est { background: var(--sb-blue-soft); color: var(--sb-blue); }
+        .pill-source-hire { background: var(--sb-green-soft); color: var(--sb-green); }
+        .pill-source-none { background: #f1f5f9; color: #64748b; }
+        .empty-col { text-align: center; color: var(--sb-ink-light); font-size: 0.78rem; padding: 1.5rem 0.5rem; border: 2px dashed var(--sb-border); border-radius: 10px; }
+
+        /* ── Slide-over drawer ─────────────────────────────── */
+        .drawer-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.35); opacity: 0; visibility: hidden; transition: opacity 0.2s; z-index: 1040; }
+        .drawer-backdrop.open { opacity: 1; visibility: visible; }
+        .drawer { position: fixed; top: 0; right: 0; height: 100vh; width: min(460px, 92vw); background: var(--sb-surface); box-shadow: -8px 0 30px rgba(15, 23, 42, 0.12); transform: translateX(100%); transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1); z-index: 1050; display: flex; flex-direction: column; }
+        .drawer.open { transform: translateX(0); }
+        .drawer-head { padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--sb-border); display: flex; align-items: flex-start; gap: 0.75rem; }
+        .drawer-head h4 { font-weight: 700; margin: 0; font-size: 1.15rem; color: var(--sb-ink); }
+        .drawer-close { margin-left: auto; background: none; border: none; color: var(--sb-ink-muted); font-size: 1.25rem; cursor: pointer; line-height: 1; }
+        .drawer-close:hover { color: #dc2626; }
+        .drawer-body { padding: 1.25rem 1.5rem; overflow-y: auto; flex: 1; }
+        .dl-row { display: flex; justify-content: space-between; gap: 1rem; padding: 0.55rem 0; border-bottom: 1px solid var(--sb-border-subtle); font-size: 0.85rem; }
+        .dl-row .k { color: var(--sb-ink-muted); font-weight: 600; white-space: nowrap; }
+        .dl-row .v { color: var(--sb-ink); font-weight: 600; text-align: right; word-break: break-word; }
+        .drawer-section-title { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--sb-ink-light); margin: 1.25rem 0 0.35rem; }
+        .stage-picker { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+        .stage-btn { border: 1px solid var(--sb-border); background: var(--sb-bg); color: var(--sb-ink-muted); border-radius: 9999px; padding: 0.3rem 0.8rem; font-size: 0.78rem; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+        .stage-btn:hover { border-color: var(--sb-teal); color: var(--sb-teal); }
+        .stage-btn.current { background: var(--sb-teal); color: #ffffff; border-color: var(--sb-teal); cursor: default; }
+        .toast-note { position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%) translateY(1rem); background: var(--sb-ink); color: #fff; padding: 0.6rem 1.1rem; border-radius: 8px; font-size: 0.84rem; font-weight: 600; opacity: 0; visibility: hidden; transition: all 0.2s; z-index: 1060; box-shadow: 0 6px 20px rgba(0,0,0,0.25); }
+        .toast-note.show { opacity: 1; visibility: visible; transform: translateX(-50%) translateY(0); }
+        .toast-note.err { background: #b91c1c; }
+
+        /* ── Quotation + staff notes (drawer) ──────────────── */
+        .quote-btn { display: inline-flex; align-items: center; gap: 0.5rem; background: var(--sb-teal); color: #fff; text-decoration: none; font-weight: 600; font-size: 0.82rem; padding: 0.55rem 1rem; border-radius: 8px; transition: opacity 0.15s; }
+        .quote-btn:hover { opacity: 0.9; color: #fff; }
+        .notes-private { font-size: 0.6rem; font-weight: 700; color: #b45309; background: #fef3c7; padding: 0.1rem 0.4rem; border-radius: 9999px; text-transform: uppercase; letter-spacing: 0.04em; margin-left: 0.35rem; }
+        .notes-thread { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 0.6rem; }
+        .note { background: #fafaf8; border: 1px solid var(--sb-border); border-left: 3px solid var(--sb-teal); border-radius: 8px; padding: 0.5rem 0.65rem; }
+        .note-meta { font-size: 0.68rem; color: var(--sb-ink-light); font-weight: 600; margin-bottom: 0.2rem; }
+        .note-meta .author { color: var(--sb-teal); }
+        .note-body { font-size: 0.82rem; color: var(--sb-ink); white-space: pre-wrap; word-break: break-word; }
+        .notes-empty { font-size: 0.78rem; color: var(--sb-ink-light); padding: 0.35rem 0; }
+        .note-compose { display: flex; flex-direction: column; gap: 0.4rem; }
+        .note-input { border: 1px solid var(--sb-border); border-radius: 8px; padding: 0.45rem 0.6rem; font-size: 0.82rem; font-family: inherit; resize: vertical; }
+        .note-input:focus { outline: none; border-color: var(--sb-teal); box-shadow: 0 0 0 3px var(--sb-teal-soft); }
+        .note-add { align-self: flex-end; background: var(--sb-teal); color: #fff; border: none; border-radius: 8px; padding: 0.35rem 0.9rem; font-weight: 600; font-size: 0.78rem; cursor: pointer; }
+        .note-add:hover { background: var(--sb-teal-hover); }
+        .note-add:disabled { opacity: 0.5; cursor: default; }
+    </style>
+</head>
+
+<body>
+    <%
+        const STACK_LABEL = { web: 'Web', flutter: 'Flutter', fullstack: 'Full-Stack' };
+        const MODULE_LABEL = { auth: 'Auth', payments: 'Payments', websockets: 'WebSockets', ai_bot: 'AI Bot' };
+        const SQUAD_LABEL = { squad_a: 'Squad A — MVP Launch', squad_b: 'Squad B — Mobile Lead', squad_c: 'Squad C — Fractional CTO' };
+        const usd = (n) => '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 0 });
+        const brandColor = (b) => (brandMeta[b] ? brandMeta[b].accent : '#cbd5e1');
+        const brandLabel = (b) => (brandMeta[b] ? brandMeta[b].label : 'Unbranded');
+        const sourcePill = (l) => {
+            if (l.leadSource === 'enterprise_wizard') return { cls: 'pill-source-ent', label: 'Enterprise' };
+            if (l.leadSource === 'build_estimator') return { cls: 'pill-source-est', label: 'Estimator' };
+            if (l.leadSource === 'hiring_calculator') return { cls: 'pill-source-hire', label: 'Hiring' };
+            return { cls: 'pill-source-none', label: 'Contact' };
+        };
+        const cardValue = (l) => {
+            if (l.activeUsers != null) return l.estimatedMonthlyCost != null ? usd(l.estimatedMonthlyCost) + '/mo' : 'Custom';
+            if (l.techStack != null && l.estimatedCostLow != null) return usd(l.estimatedCostLow) + '–' + usd(l.estimatedCostHigh);
+            if (l.squad != null && l.monthlyBudget != null) return usd(l.monthlyBudget) + '/mo';
+            return '';
+        };
+    %>
+    <%- include('partials/admin-nav', { activeNav: 'crm', fluid: true }) %>
+
+    <main class="container-fluid px-4 pb-5">
+        <div class="dashboard-header">
+            <div>
+                <h1 class="h2 fw-bold mb-1">Pipeline</h1>
+                <p class="text-secondary small mb-0">Drag leads across stages · <strong><%= total %></strong> lead<%= total === 1 ? '' : 's' %> in view</p>
+            </div>
+        </div>
+
+        <!-- ── Brand filter ──────────────────────────────────── -->
+        <div class="filter-bar">
+            <span class="filter-label"><i class="fa-solid fa-swatchbook me-1"></i> Brand</span>
+            <a href="/admin/crm" class="filter-chip<%= !activeBrand ? ' active' : '' %>"><i class="fa-solid fa-layer-group"></i> All brands</a>
+            <a href="/admin/crm?brand=solutionbridge" class="filter-chip<%= activeBrand === 'solutionbridge' ? ' active' : '' %>"><span class="brand-dot" style="background:<%= brandMeta.solutionbridge.accent %>"></span> Solution Bridge</a>
+            <a href="/admin/crm?brand=clevcoders" class="filter-chip<%= activeBrand === 'clevcoders' ? ' active' : '' %>"><span class="brand-dot" style="background:<%= brandMeta.clevcoders.accent %>"></span> ClevCoders</a>
+        </div>
+
+        <!-- ── Board ─────────────────────────────────────────── -->
+        <div class="board">
+            <% columns.forEach(col => { %>
+                <div class="column" data-stage="<%= col.stage %>">
+                    <div class="col-head" style="--stage-accent:<%= col.accent %>">
+                        <i class="fa-solid <%= col.icon %>" style="color:<%= col.accent %>"></i>
+                        <span><%= col.label %></span>
+                        <span class="count" data-count="<%= col.stage %>"><%= col.leads.length %></span>
+                    </div>
+                    <div class="col-body" data-stage="<%= col.stage %>">
+                        <% col.leads.forEach(l => { const sp = sourcePill(l); const val = cardValue(l); %>
+                            <div class="card-lead" draggable="true"
+                                 data-id="<%= l.id %>" data-stage="<%= l.status %>"
+                                 style="border-left-color:<%= brandColor(l.brand) %>">
+                                <div class="cl-top">
+                                    <span class="brand-dot" style="background:<%= brandColor(l.brand) %>" title="<%= brandLabel(l.brand) %>"></span>
+                                    <span class="cl-company"><%= l.companyName || l.contactName || 'Unknown' %></span>
+                                </div>
+                                <div class="cl-email"><%= l.email %></div>
+                                <div class="cl-meta">
+                                    <span class="pill <%= sp.cls %>"><%= sp.label %></span>
+                                    <% if (val) { %><span class="cl-value"><%= val %></span><% } %>
+                                </div>
+                            </div>
+                        <% }); %>
+                        <div class="empty-col" style="<%= col.leads.length ? 'display:none' : '' %>">Drop leads here</div>
+                    </div>
+                </div>
+            <% }); %>
+        </div>
+    </main>
+
+    <!-- ── Slide-over drawer ─────────────────────────────────── -->
+    <div class="drawer-backdrop" id="backdrop"></div>
+    <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="d-title" aria-hidden="true">
+        <div class="drawer-head">
+            <div>
+                <h4 id="d-title">Lead</h4>
+                <div class="cl-email" id="d-sub"></div>
+            </div>
+            <button type="button" class="drawer-close" id="d-close" aria-label="Close">&times;</button>
+        </div>
+        <div class="drawer-body">
+            <div class="drawer-section-title">Pipeline stage</div>
+            <div class="stage-picker" id="d-stages"></div>
+            <div class="drawer-section-title">Details</div>
+            <div id="d-details"></div>
+
+            <div class="drawer-section-title">Quotation</div>
+            <a id="d-quote-btn" class="quote-btn" target="_blank" rel="noopener">
+                <i class="fa-solid fa-file-pdf" aria-hidden="true"></i> Download quotation PDF
+            </a>
+
+            <div class="drawer-section-title">Staff notes <span class="notes-private"><i class="fa-solid fa-lock" aria-hidden="true"></i> private</span></div>
+            <div id="d-notes" class="notes-thread"></div>
+            <div class="note-compose">
+                <label for="d-note-input" class="visually-hidden">Internal staff note</label>
+                <textarea id="d-note-input" class="note-input" rows="2" placeholder="Add an internal note (staff only)…"></textarea>
+                <button id="d-note-add" class="note-add" type="button">Add note</button>
+            </div>
+        </div>
+    </aside>
+    <div class="toast-note" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+        (function () {
+            const STAGES = <%- JSON.stringify(columns.map(c => ({ stage: c.stage, label: c.label }))) %>;
+            const STACK = { web: 'Web', flutter: 'Flutter', fullstack: 'Full-Stack' };
+            const MODULE = { auth: 'Auth', payments: 'Payments', websockets: 'WebSockets', ai_bot: 'AI Bot' };
+            const SQUAD = { squad_a: 'Squad A — MVP Launch', squad_b: 'Squad B — Mobile Lead', squad_c: 'Squad C — Fractional CTO' };
+            const BRAND = { solutionbridge: 'Solution Bridge', clevcoders: 'ClevCoders' };
+            const usd = (n) => n == null ? null : '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 0 });
+            const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+            const toast = document.getElementById('toast');
+            let toastTimer = null;
+            function showToast(msg, isErr) {
+                toast.textContent = msg;
+                toast.classList.toggle('err', !!isErr);
+                toast.classList.add('show');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
+            }
+
+            function recount() {
+                document.querySelectorAll('.column').forEach((col) => {
+                    const stage = col.dataset.stage;
+                    const body = col.querySelector('.col-body');
+                    const n = body.querySelectorAll('.card-lead').length;
+                    col.querySelector('[data-count="' + stage + '"]').textContent = n;
+                    const empty = body.querySelector('.empty-col');
+                    if (empty) empty.style.display = n ? 'none' : '';
+                });
+            }
+
+            // ── Drag & drop ─────────────────────────────────
+            let dragEl = null;
+            document.addEventListener('dragstart', (e) => {
+                const card = e.target.closest('.card-lead');
+                if (!card) return;
+                dragEl = card;
+                card.classList.add('dragging');
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', card.dataset.id);
+            });
+            document.addEventListener('dragend', () => {
+                if (dragEl) dragEl.classList.remove('dragging');
+                dragEl = null;
+                document.querySelectorAll('.column.drag-over').forEach((c) => c.classList.remove('drag-over'));
+            });
+            document.querySelectorAll('.column').forEach((col) => {
+                col.addEventListener('dragover', (e) => { e.preventDefault(); col.classList.add('drag-over'); });
+                col.addEventListener('dragleave', (e) => { if (!col.contains(e.relatedTarget)) col.classList.remove('drag-over'); });
+                col.addEventListener('drop', async (e) => {
+                    e.preventDefault();
+                    col.classList.remove('drag-over');
+                    if (!dragEl) return;
+                    const newStage = col.dataset.stage;
+                    const card = dragEl;
+                    if (card.dataset.stage === newStage) return;
+                    const prevStage = card.dataset.stage;
+                    const body = col.querySelector('.col-body');
+                    body.insertBefore(card, body.querySelector('.empty-col'));
+                    card.dataset.stage = newStage;
+                    recount();
+                    const ok = await moveLead(card.dataset.id, newStage);
+                    if (!ok) {
+                        // Revert to the origin column on failure.
+                        const origin = document.querySelector('.col-body[data-stage="' + prevStage + '"]');
+                        origin.insertBefore(card, origin.querySelector('.empty-col'));
+                        card.dataset.stage = prevStage;
+                        recount();
+                    }
+                });
+            });
+
+            async function moveLead(id, stage) {
+                try {
+                    const res = await fetch('/admin/api/leads/' + id + '/stage', {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        credentials: 'same-origin',
+                        body: JSON.stringify({ stage }),
+                    });
+                    if (!res.ok) {
+                        const b = await res.json().catch(() => null);
+                        showToast((b && b.error && b.error.message) || 'Failed to move lead.', true);
+                        return false;
+                    }
+                    const label = (STAGES.find((s) => s.stage === stage) || {}).label || stage;
+                    showToast('Moved to ' + label);
+                    return true;
+                } catch (_) {
+                    showToast('Network error — lead not moved.', true);
+                    return false;
+                }
+            }
+
+            // ── Slide-over drawer ───────────────────────────
+            const backdrop = document.getElementById('backdrop');
+            const drawer = document.getElementById('drawer');
+            function openDrawer() { backdrop.classList.add('open'); drawer.classList.add('open'); drawer.setAttribute('aria-hidden', 'false'); }
+            function closeDrawer() { backdrop.classList.remove('open'); drawer.classList.remove('open'); drawer.setAttribute('aria-hidden', 'true'); }
+            backdrop.addEventListener('click', closeDrawer);
+            document.getElementById('d-close').addEventListener('click', closeDrawer);
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
+
+            // Open on click (but not when finishing a drag).
+            document.addEventListener('click', (e) => {
+                const card = e.target.closest('.card-lead');
+                if (card) loadLead(card.dataset.id);
+            });
+
+            function row(k, v) {
+                if (v == null || v === '') return '';
+                return '<div class="dl-row"><span class="k">' + esc(k) + '</span><span class="v">' + v + '</span></div>';
+            }
+
+            let currentLeadId = null;
+
+            async function loadLead(id) {
+                currentLeadId = id;
+                openDrawer();
+                document.getElementById('d-title').textContent = 'Loading…';
+                document.getElementById('d-sub').textContent = '';
+                document.getElementById('d-details').innerHTML = '';
+                document.getElementById('d-stages').innerHTML = '';
+                document.getElementById('d-quote-btn').href = '/admin/api/leads/' + id + '/quote.pdf';
+                loadNotes(id);
+                try {
+                    const res = await fetch('/admin/api/leads/' + id, { credentials: 'same-origin' });
+                    if (!res.ok) throw new Error('not found');
+                    const l = (await res.json()).data;
+                    renderLead(l);
+                } catch (_) {
+                    document.getElementById('d-title').textContent = 'Lead unavailable';
+                    showToast('Could not load lead.', true);
+                }
+            }
+
+            // ── Private staff notes thread ───────────────────
+            function fmtNoteTime(iso) {
+                try { return new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+                catch (_) { return ''; }
+            }
+            async function loadNotes(id) {
+                const wrap = document.getElementById('d-notes');
+                wrap.innerHTML = '<div class="notes-empty">Loading…</div>';
+                try {
+                    const res = await fetch('/admin/api/leads/' + id + '/notes', { credentials: 'same-origin' });
+                    const notes = (await res.json()).data || [];
+                    renderNotes(notes);
+                } catch (_) {
+                    wrap.innerHTML = '<div class="notes-empty">Could not load notes.</div>';
+                }
+            }
+            function renderNotes(notes) {
+                const wrap = document.getElementById('d-notes');
+                if (!notes.length) { wrap.innerHTML = '<div class="notes-empty">No notes yet — start the thread below.</div>'; return; }
+                wrap.innerHTML = notes.map((n) =>
+                    '<div class="note"><div class="note-meta"><span class="author">' + esc(n.author) + '</span> · ' + fmtNoteTime(n.createdAt) + '</div>' +
+                    '<div class="note-body">' + esc(n.body) + '</div></div>'
+                ).join('');
+                wrap.scrollTop = wrap.scrollHeight;
+            }
+            async function addNote() {
+                const input = document.getElementById('d-note-input');
+                const btn = document.getElementById('d-note-add');
+                const body = input.value.trim();
+                if (!body || currentLeadId == null) return;
+                btn.disabled = true;
+                try {
+                    const res = await fetch('/admin/api/leads/' + currentLeadId + '/notes', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        credentials: 'same-origin',
+                        body: JSON.stringify({ body }),
+                    });
+                    if (!res.ok) {
+                        const b = await res.json().catch(() => null);
+                        showToast((b && b.error && b.error.message) || 'Could not add note.', true);
+                        return;
+                    }
+                    input.value = '';
+                    loadNotes(currentLeadId);
+                    showToast('Note added');
+                } catch (_) {
+                    showToast('Network error — note not saved.', true);
+                } finally {
+                    btn.disabled = false;
+                }
+            }
+            document.getElementById('d-note-add').addEventListener('click', addNote);
+            document.getElementById('d-note-input').addEventListener('keydown', (e) => {
+                // Ctrl/Cmd+Enter submits the note.
+                if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); addNote(); }
+            });
+
+            function renderLead(l) {
+                document.getElementById('d-title').textContent = l.companyName || l.contactName || 'Lead #' + l.id;
+                document.getElementById('d-sub').innerHTML = '<a href="mailto:' + esc(l.email) + '">' + esc(l.email) + '</a>';
+
+                // Stage picker (fallback to drag & drop).
+                const picker = document.getElementById('d-stages');
+                picker.innerHTML = STAGES.map((s) =>
+                    '<button class="stage-btn' + (s.stage === l.status ? ' current' : '') + '" data-stage="' + s.stage + '"' +
+                    (s.stage === l.status ? ' disabled' : '') + '>' + esc(s.label) + '</button>'
+                ).join('');
+                picker.querySelectorAll('.stage-btn:not(.current)').forEach((btn) => {
+                    btn.addEventListener('click', async () => {
+                        const ok = await moveLead(l.id, btn.dataset.stage);
+                        if (ok) {
+                            syncCard(l.id, btn.dataset.stage);
+                            l.status = btn.dataset.stage;
+                            renderLead(l);
+                        }
+                    });
+                });
+
+                const src = { enterprise_wizard: 'Enterprise wizard', build_estimator: 'Build estimator', hiring_calculator: 'Hiring calculator' }[l.leadSource] || 'Contact / RFQ';
+                let html = '';
+                html += row('Brand', esc(BRAND[l.brand] || 'Unbranded'));
+                html += row('Source', esc(src));
+                html += row('Contact', esc(l.contactName || '—'));
+                html += row('Phone', l.phoneNumber ? esc(l.phoneNumber) : '');
+                html += row('Requirements', l.requirements ? esc(l.requirements) : '');
+                html += row('Budget range', l.budgetRange ? esc(l.budgetRange) : '');
+                // Enterprise
+                html += row('Active users', l.activeUsers != null ? l.activeUsers.toLocaleString('en-US') : '');
+                html += row('Deployment', l.deploymentType ? esc(l.deploymentType) : '');
+                html += row('Compliance', l.complianceStandard ? esc(l.complianceStandard.split(',').map((c) => c === 'ISO_27001' ? 'ISO 27001' : c).join(', ')) : '');
+                html += row('Tier', l.estimatedTier ? esc(l.estimatedTier) : '');
+                html += row('Est. monthly', usd(l.estimatedMonthlyCost));
+                // Estimator
+                html += row('Tech stack', l.techStack ? esc(STACK[l.techStack] || l.techStack) : '');
+                html += row('Modules', l.buildModules ? esc(l.buildModules.split(',').map((m) => MODULE[m] || m).join(', ')) : '');
+                html += row('Timeline', l.estimatedWeeks != null ? (l.estimatedSprints + ' sprints · ' + l.estimatedWeeks + ' weeks') : '');
+                if (l.estimatedCostLow != null) html += row('Est. build', usd(l.estimatedCostLow) + ' – ' + usd(l.estimatedCostHigh));
+                // Hiring
+                html += row('Squad', l.squad ? esc(SQUAD[l.squad] || l.squad) : '');
+                html += row('Headcount', l.squadHeadcount != null ? (l.squadHeadcount + ' people') : '');
+                html += row('Commitment', l.commitmentMonths != null ? (l.commitmentMonths + ' months') : '');
+                html += row('Monthly budget', usd(l.monthlyBudget));
+                html += row('Received', new Date(l.createdAt).toLocaleString('en-US'));
+                document.getElementById('d-details').innerHTML = html;
+            }
+
+            // Keep the board card in sync when the stage changes from the drawer.
+            function syncCard(id, stage) {
+                const card = document.querySelector('.card-lead[data-id="' + id + '"]');
+                if (!card) return;
+                const body = document.querySelector('.col-body[data-stage="' + stage + '"]');
+                body.insertBefore(card, body.querySelector('.empty-col'));
+                card.dataset.stage = stage;
+                recount();
+            }
+        })();
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>

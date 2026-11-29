@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leads &amp; Inquiries | SolutionBridge Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --sb-bg: #f6f7f5;
+            --sb-surface: #ffffff;
+            --sb-border: #e6e8e4;
+            --sb-border-subtle: #f0f2ee;
+            --sb-ink: #111827;
+            --sb-ink-muted: #64748b;
+            --sb-ink-light: #94a3b8;
+            --sb-teal: #0f766e;
+            --sb-teal-soft: #e2f2ef;
+            --sb-teal-hover: #0b5d56;
+            --sb-blue: #0284c7;
+            --sb-blue-soft: #e0f2fe;
+            --sb-amber: #d97706;
+            --sb-amber-soft: #fef3c7;
+            --sb-green: #16a34a;
+            --sb-green-soft: #dcfce7;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+        body {
+            background: var(--sb-bg) !important;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            color: var(--sb-ink);
+            min-height: 100vh;
+        }
+        h1, h2, h3 { text-wrap: balance; }
+        :where(a:any-link, button, input, select, textarea, summary, [tabindex]):focus-visible {
+            outline: 2px solid var(--sb-teal);
+            outline-offset: 2px;
+        }
+
+        .dash-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.35rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .dash-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--sb-ink);
+            letter-spacing: -0.02em;
+            margin: 0;
+        }
+        .dash-subtitle {
+            font-size: 0.85rem;
+            color: var(--sb-ink-muted);
+            margin: 0.2rem 0 0;
+        }
+
+        /* ── Clinova Stat Cards ─────────────────────────────────────────── */
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.35rem;
+        }
+        .stat-card {
+            background: var(--sb-surface);
+            border: 1px solid var(--sb-border);
+            border-radius: 14px;
+            padding: 1.15rem 1.25rem;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .stat-card-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+        }
+        .stat-icon-box {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.88rem;
+        }
+        .stat-label {
+            font-size: 0.74rem;
+            font-weight: 600;
+            color: var(--sb-ink-muted);
+        }
+        .stat-value {
+            font-size: 1.65rem;
+            font-weight: 800;
+            color: var(--sb-ink);
+            letter-spacing: -0.02em;
+            font-variant-numeric: tabular-nums;
+            line-height: 1.15;
+            margin-top: 0.2rem;
+        }
+
+        /* ── Filter bar ─────────────────────────────────────────────────── */
+        .filter-bar {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            background: var(--sb-surface);
+            border: 1px solid var(--sb-border);
+            border-radius: 10px;
+            padding: 0.45rem 0.85rem;
+            margin-bottom: 1.35rem;
+            flex-wrap: wrap;
+        }
+        .filter-label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--sb-ink-light);
+            margin-right: 0.25rem;
+        }
+        .filter-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            color: var(--sb-ink-muted);
+            border: 1px solid transparent;
+            transition: all 0.15s ease;
+        }
+        .filter-chip:hover {
+            color: var(--sb-teal);
+            background: var(--sb-teal-soft);
+        }
+        .filter-chip.active {
+            background: var(--sb-teal-soft);
+            color: var(--sb-teal);
+            border-color: rgba(15, 118, 110, 0.2);
+        }
+
+        /* ── Main card / table ─────────────────────────────────────────── */
+        .dash-card {
+            background: var(--sb-surface);
+            border: 1px solid var(--sb-border);
+            border-radius: 14px;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02);
+            overflow: hidden;
+        }
+        .table {
+            margin-bottom: 0;
+            font-size: 0.84rem;
+        }
+        .table thead th {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--sb-ink-light);
+            font-weight: 700;
+            border-bottom: 1px solid var(--sb-border);
+            padding: 0.75rem 1rem;
+            background: #fafaf8;
+            white-space: nowrap;
+        }
+        .table td {
+            vertical-align: middle;
+            padding: 0.8rem 1rem;
+            border-bottom: 1px solid var(--sb-border-subtle);
+            color: var(--sb-ink);
+        }
+        .table tbody tr:hover {
+            background-color: #fafaf8;
+        }
+
+        .lead-company { font-weight: 700; color: var(--sb-ink); }
+        .lead-sub { font-size: 0.76rem; color: var(--sb-ink-muted); }
+        .lead-sub a { color: inherit; text-decoration: none; }
+        .lead-sub a:hover { color: var(--sb-teal); text-decoration: underline; }
+
+        .pill { display: inline-block; padding: 0.18rem 0.55rem; border-radius: 9999px; font-size: 0.7rem; font-weight: 600; }
+        .pill-source-ent { background: var(--sb-teal-soft); color: var(--sb-teal); }
+        .pill-source-est { background: var(--sb-blue-soft); color: var(--sb-blue); }
+        .pill-source-hire { background: var(--sb-green-soft); color: var(--sb-green); }
+        .pill-source-none { background: #f1f5f9; color: #64748b; }
+        .pill-term { background: #f1f5f9; color: var(--sb-ink-muted); }
+        .pill-cloud { background: var(--sb-blue-soft); color: var(--sb-blue); }
+        .pill-onprem { background: var(--sb-amber-soft); color: var(--sb-amber); }
+        .pill-tier { background: #f1f5f9; color: var(--sb-ink); font-weight: 600; }
+        .pill-compliance { background: var(--sb-green-soft); color: var(--sb-green); margin: 0 0.15rem 0.15rem 0; }
+        .pill-module { background: #f1f5f9; color: var(--sb-ink-muted); margin: 0 0.15rem 0.15rem 0; }
+        .pill-status { background: var(--sb-amber-soft); color: var(--sb-amber); text-transform: capitalize; }
+        .value { font-weight: 700; color: var(--sb-teal); font-variant-numeric: tabular-nums; }
+        .muted { color: var(--sb-ink-light); }
+        .empty { text-align: center; padding: 3.5rem 1rem; color: var(--sb-ink-muted); }
+    </style>
+</head>
+
+<body>
+    <%
+        const STACK_LABEL = { web: 'Web', flutter: 'Flutter', fullstack: 'Full-Stack' };
+        const MODULE_LABEL = { auth: 'Auth', payments: 'Payments', websockets: 'WebSockets', ai_bot: 'AI Bot' };
+        const SQUAD_LABEL = { squad_a: 'Squad A — MVP Launch', squad_b: 'Squad B — Mobile Lead', squad_c: 'Squad C — Fractional CTO' };
+        const usd = (n) => '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 0 });
+    %>
+    <%- include('partials/admin-nav', { activeNav: 'leads', fluid: false }) %>
+
+    <main class="container pb-5">
+        <div class="dash-header">
+            <div>
+                <h1 class="dash-title">Leads &amp; Inquiries</h1>
+                <p class="dash-subtitle">Enterprise quotes &amp; build estimates captured across solutions</p>
+            </div>
+            <div>
+                <a href="/admin/crm" class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-semibold">
+                    <i class="fa-solid fa-columns me-1"></i> Open Pipeline Board
+                </a>
+            </div>
+        </div>
+
+        <!-- ── Clinova Stat Cards ─────────────────────────────── -->
+        <div class="stat-grid">
+            <div class="stat-card">
+                <div class="stat-card-top">
+                    <span class="stat-label">Total Leads</span>
+                    <div class="stat-icon-box" style="background: var(--sb-teal-soft); color: var(--sb-teal);">
+                        <i class="fa-solid fa-inbox"></i>
+                    </div>
+                </div>
+                <div class="stat-value"><%= totalLeads %></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-card-top">
+                    <span class="stat-label">Enterprise RFQs</span>
+                    <div class="stat-icon-box" style="background: var(--sb-blue-soft); color: var(--sb-blue);">
+                        <i class="fa-solid fa-building"></i>
+                    </div>
+                </div>
+                <div class="stat-value"><%= enterpriseCount %></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-card-top">
+                    <span class="stat-label">Build Estimates</span>
+                    <div class="stat-icon-box" style="background: var(--sb-green-soft); color: var(--sb-green);">
+                        <i class="fa-solid fa-calculator"></i>
+                    </div>
+                </div>
+                <div class="stat-value"><%= estimatorCount %></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-card-top">
+                    <span class="stat-label">Hiring Squads</span>
+                    <div class="stat-icon-box" style="background: var(--sb-amber-soft); color: var(--sb-amber);">
+                        <i class="fa-solid fa-people-group"></i>
+                    </div>
+                </div>
+                <div class="stat-value"><%= hiringCount %></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-card-top">
+                    <span class="stat-label">Pipeline MRR (est.)</span>
+                    <div class="stat-icon-box" style="background: var(--sb-teal-soft); color: var(--sb-teal);">
+                        <i class="fa-solid fa-vault"></i>
+                    </div>
+                </div>
+                <div class="stat-value"><%= usd(pipelineMrr + hiringMrr) %></div>
+            </div>
+        </div>
+
+        <!-- ── Filter Bar ───────────────────────────────────────── -->
+        <div class="filter-bar">
+            <span class="filter-label"><i class="fa-solid fa-filter me-1"></i> View</span>
+            <a href="/admin/leads" class="filter-chip<%= (filter === 'all' && !deployment) ? ' active' : '' %>"><i class="fa-solid fa-list"></i> All</a>
+            <a href="/admin/leads?filter=enterprise" class="filter-chip<%= (filter === 'enterprise' && !deployment) ? ' active' : '' %>"><i class="fa-solid fa-building"></i> Enterprise</a>
+            <a href="/admin/leads?filter=estimator" class="filter-chip<%= (filter === 'estimator') ? ' active' : '' %>"><i class="fa-solid fa-calculator"></i> Build estimates</a>
+            <a href="/admin/leads?filter=hiring" class="filter-chip<%= (filter === 'hiring') ? ' active' : '' %>"><i class="fa-solid fa-people-group"></i> Hiring squads</a>
+            <a href="/admin/leads?filter=enterprise&deployment=Cloud" class="filter-chip<%= (deployment === 'Cloud') ? ' active' : '' %>"><i class="fa-solid fa-cloud"></i> Cloud</a>
+            <a href="/admin/leads?filter=enterprise&deployment=On-Premise" class="filter-chip<%= (deployment === 'On-Premise') ? ' active' : '' %>"><i class="fa-solid fa-server"></i> On-Premise</a>
+        </div>
+
+        <!-- ── Table ─────────────────────────────────────────── -->
+        <div class="dash-card">
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Received</th>
+                            <th>Organization</th>
+                            <th>Contact</th>
+                            <th>Source</th>
+                            <th>Scope</th>
+                            <th>Config</th>
+                            <th>Tier</th>
+                            <th class="text-end">Est. Value</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% if (leads.length === 0) { %>
+                            <tr><td colspan="9" class="empty"><i class="fa-regular fa-folder-open fa-2x mb-2 d-block text-muted"></i> No leads match this view.</td></tr>
+                        <% } %>
+                        <% leads.forEach(l => { const isEnt = l.activeUsers != null; const isEst = l.techStack != null; const isHire = l.squad != null; %>
+                            <tr>
+                                <td class="lead-sub"><%= new Date(l.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) %></td>
+                                <td><div class="lead-company"><%= l.companyName || '—' %></div></td>
+                                <td>
+                                    <div class="fw-medium"><%= l.contactName || '—' %></div>
+                                    <div class="lead-sub"><a href="mailto:<%= l.email %>"><%= l.email %></a><% if (l.phoneNumber) { %> · <%= l.phoneNumber %><% } %></div>
+                                </td>
+                                <td>
+                                    <% if (l.leadSource === 'enterprise_wizard') { %><span class="pill pill-source-ent">Enterprise</span>
+                                    <% } else if (l.leadSource === 'build_estimator') { %><span class="pill pill-source-est">Estimator</span>
+                                    <% } else if (l.leadSource === 'hiring_calculator') { %><span class="pill pill-source-hire">Hiring</span>
+                                    <% } else { %><span class="pill pill-source-none">Contact</span><% } %>
+                                </td>
+                                <td>
+                                    <% if (isEnt) { %>
+                                        <div><%= l.activeUsers.toLocaleString('en-US') %> users</div>
+                                    <% } else if (isEst) { %>
+                                        <div class="lead-company" style="font-size:.85rem"><%= STACK_LABEL[l.techStack] || l.techStack %></div>
+                                        <div class="lead-sub"><%= l.estimatedSprints %> spr · <%= l.estimatedWeeks %> wk</div>
+                                    <% } else if (isHire) { %>
+                                        <div class="lead-company" style="font-size:.85rem"><%= SQUAD_LABEL[l.squad] || l.squad %></div>
+                                        <div class="lead-sub"><%= l.squadHeadcount %> people</div>
+                                    <% } else { %><span class="muted">—</span><% } %>
+                                </td>
+                                <td>
+                                    <% if (isEnt) { %>
+                                        <% (l.complianceStandard ? l.complianceStandard.split(',') : []).forEach(c => { %><span class="pill pill-compliance"><%= c === 'ISO_27001' ? 'ISO 27001' : c %></span><% }); %>
+                                        <% if (l.deploymentType === 'Cloud') { %><span class="pill pill-cloud">Cloud</span>
+                                        <% } else if (l.deploymentType === 'On-Premise') { %><span class="pill pill-onprem">On-Premise</span><% } %>
+                                    <% } else if (isEst) { %>
+                                        <% (l.buildModules ? l.buildModules.split(',') : []).forEach(m => { %><span class="pill pill-module"><%= MODULE_LABEL[m] || m %></span><% }); %>
+                                    <% } else if (isHire) { %>
+                                        <span class="pill pill-term"><%= l.commitmentMonths %>-mo term</span>
+                                    <% } else { %><span class="muted">—</span><% } %>
+                                </td>
+                                <td><% if (l.estimatedTier) { %><span class="pill pill-tier"><%= l.estimatedTier %></span><% } else { %><span class="muted">—</span><% } %></td>
+                                <td class="text-end">
+                                    <% if (isEnt && l.estimatedMonthlyCost != null) { %><span class="value"><%= usd(l.estimatedMonthlyCost) %>/mo</span>
+                                    <% } else if (isEnt) { %><span class="pill pill-tier">Custom</span>
+                                    <% } else if (isEst && l.estimatedCostLow != null) { %><span class="value"><%= usd(l.estimatedCostLow) %>–<%= usd(l.estimatedCostHigh) %></span>
+                                    <% } else if (isHire && l.monthlyBudget != null) { %><span class="value"><%= usd(l.monthlyBudget) %>/mo</span>
+                                    <% } else { %><span class="muted">—</span><% } %>
+                                </td>
+                                <td><span class="pill pill-status"><%= l.status %></span></td>
+                            </tr>
+                        <% }); %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>
