@@ -1,0 +1,125 @@
+<style>
+    :where(body, input, select, textarea, button) { box-sizing: border-box; }
+    body {
+        background: #f6f7f5;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        color: #334155;
+        min-height: 100vh;
+    }
+    h1, h2, h3, h4, h5, h6 {
+        text-wrap: balance;
+    }
+    :where(a:any-link, button, input, select, textarea, summary, [tabindex]):focus-visible {
+        outline: 2px solid #0f766e;
+        outline-offset: 2px;
+    }
+    .dashboard-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        margin-bottom: 1.35rem;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+    .cms-card {
+        border: 1px solid #e6e8e4;
+        border-radius: 12px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+        background: #fff;
+        padding: 1.4rem;
+        margin-bottom: 1.35rem;
+    }
+    .cms-card-title {
+        font-size: 0.98rem;
+        font-weight: 700;
+        color: #111827;
+        margin-bottom: 1rem;
+        padding-bottom: .65rem;
+        border-bottom: 1px solid #eef0ec;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: .75rem;
+    }
+    .btn-brand-admin {
+        background: #0f766e;
+        color: #fff;
+        border: 1px solid #0f766e;
+        font-weight: 600;
+        border-radius: 8px;
+        padding: .5rem 1.05rem;
+        font-size: .85rem;
+        transition: background-color .15s ease;
+    }
+    .btn-brand-admin:hover { background: #0b5d56; border-color: #0b5d56; color: #fff; }
+    .form-label {
+        font-size: .78rem;
+        font-weight: 600;
+        color: #475569;
+        margin-bottom: .3rem;
+    }
+    .form-control, .form-select {
+        border-radius: 8px;
+        border-color: #dde0da;
+        font-size: .875rem;
+    }
+    .form-control:focus-visible, .form-select:focus-visible {
+        border-color: #0f766e;
+        box-shadow: 0 0 0 3px rgba(15, 118, 110, .16);
+    }
+    :is(.form-control, .form-select):user-invalid {
+        border-color: #dc2626;
+    }
+    .repeater-row {
+        background: #fafaf8;
+        border: 1px solid #e6e8e4;
+        border-radius: 10px;
+        padding: .85rem;
+        margin-bottom: .65rem;
+    }
+    .img-preview-box {
+        width: 56px;
+        height: 40px;
+        border-radius: 8px;
+        border: 1px solid #e6e8e4;
+        background: #f1f5f9;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        flex-shrink: 0;
+        position: relative;
+    }
+    .img-preview-box::before {
+        content: '\f03e';
+        font-family: 'Font Awesome 6 Free';
+        font-weight: 900;
+        color: #94a3b8;
+        font-size: 0.95rem;
+        position: absolute;
+        pointer-events: none;
+        opacity: 0.55;
+    }
+    .img-preview-box img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+        position: relative;
+        z-index: 1;
+        background: #ffffff;
+    }
+    .img-preview-box img[src=""],
+    .img-preview-box img:not([src]) {
+        display: none !important;
+    }
+    .toast-container {
+        position: fixed;
+        top: 4.5rem;
+        right: 1.25rem;
+        z-index: 9999;
+    }
+    .cms-toast {
+        border-radius: 10px;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, .15);
+    }
+</style>
