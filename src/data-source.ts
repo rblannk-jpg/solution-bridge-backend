@@ -43,7 +43,7 @@ const {
 
 export const AppDataSource = new DataSource({
   type: 'postgres',
-  host: DB_HOST,
+  host: DB_HOST === 'localhost' ? '127.0.0.1' : DB_HOST,
   port: Number(DB_PORT),
   username: DB_USERNAME,
   password: DB_PASSWORD,
@@ -89,28 +89,55 @@ export const AppDataSource = new DataSource({
 });
 
 /**
- * Creates the database if it does not exist yet. PostgreSQL has no
- * `CREATE DATABASE IF NOT EXISTS`, so we connect to the maintenance database
- * (`postgres`) and create the target only when it is absent.
+ * Creates the database if it does not exist yet.
+ * On shared hosts (cPanel, Neon, RDS, etc.), the user is not a superuser and cannot
+ * connect to the maintenance database ('postgres') — in those environments, the
+ * target database is created ahead of time in the control panel.
+ *
+ * We first test if DB_DATABASE is directly reachable. Only when DB_DATABASE is
+ * truly absent do we attempt to connect to the maintenance DB to create it.
  */
 export async function ensureDatabaseExists(): Promise<void> {
-  const client = new Client({
-    host: DB_HOST,
-    port: Number(DB_PORT),
-    user: DB_USERNAME,
-    password: DB_PASSWORD,
-    database: 'postgres',
-  });
-  await client.connect();
-  const exists = await client.query(
-    'SELECT 1 FROM pg_database WHERE datname = $1',
-    [DB_DATABASE]
-  );
-  if (exists.rowCount === 0) {
-    // Identifier cannot be parameterized; DB_DATABASE is operator-controlled config,
-    // not user input. Quote it to preserve casing and block injection via the name.
-    // nosec:sql-injection — DB name is operator config, double-quoted + quote-escaped.
-    await client.query(`CREATE DATABASE "${DB_DATABASE.replace(/"/g, '""')}"`);
+  const host = DB_HOST === 'localhost' ? '127.0.0.1' : DB_HOST;
+
+  // 1. If target database already exists and user has access, return immediately.
+  try {
+    const directClient = new Client({
+      host,
+      port: Number(DB_PORT),
+      user: DB_USERNAME,
+      password: DB_PASSWORD,
+      database: DB_DATABASE,
+    });
+    await directClient.connect();
+    await directClient.end();
+    return;
+  } catch (err: any) {
+    // If error is NOT 'database does not exist' (3D000), let AppDataSource report the issue.
+    if (err.code !== '3D000') {
+      return;
+    }
   }
-  await client.end();
+
+  // 2. Only if DB_DATABASE was missing, attempt creation via maintenance db (local/docker).
+  try {
+    const client = new Client({
+      host,
+      port: Number(DB_PORT),
+      user: DB_USERNAME,
+      password: DB_PASSWORD,
+      database: 'postgres',
+    });
+    await client.connect();
+    const exists = await client.query(
+      'SELECT 1 FROM pg_database WHERE datname = $1',
+      [DB_DATABASE]
+    );
+    if (exists.rowCount === 0) {
+      await client.query(`CREATE DATABASE "${DB_DATABASE.replace(/"/g, '""')}"`);
+    }
+    await client.end();
+  } catch {
+    // Connecting to maintenance db is not permitted on shared hosting; ignore.
+  }
 }
